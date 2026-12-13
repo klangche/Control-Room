@@ -31,6 +31,7 @@ If the host supports buttons, checkboxes, quick replies, or another native selec
 8. On update, keep the existing selection unless the owner explicitly requests a new selection.
 9. Non-interactive automation may bypass the question only when it supplies an explicit config and explicitly opts into non-interactive mode.
 10. Preserve locally modified files according to the SHA-256 lock rules.
+11. Never edit `## Project` on update. If it has no `Integration branch:`, propose `dev` (integration) and `main` (release) to the owner; write them only after approval (`update --adopt-branches`). New installs get them. `release-check` implements the release stop.
 
 ## After the answer
 
