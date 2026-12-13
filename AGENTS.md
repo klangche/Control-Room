@@ -31,6 +31,13 @@ Use plan issues, one issue/branch/pull request per step, change fragments, indep
 - When several pull requests are open, tell the owner the merge order and what depends on what.
 - Discuss with the owner before changing these rules.
 
+### Without git (AI chat, no repository)
+The same rules apply in an equivalent form:
+- Every change is one numbered version of the file (`name.v3.md`); the previous version is kept, never overwritten. Rolling back means restoring a kept version.
+- Each version carries a version number and a changelog line (what changed, what was tested, what was not).
+- Stay on one stable version until the owner approves the next; announce which versions depend on which.
+- Before replacing anything, say what will change and how to roll it back.
+
 ## Project
 - Goal: Replace Repo-Starter with a context-selectable operating model for human and AI-assisted repositories.
 - Users: Developers, knowledge workers, and personal project owners.
