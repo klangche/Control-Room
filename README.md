@@ -173,6 +173,8 @@ request that changes an installed file, and add a `changes/` fragment.
 - Superpowers by Jesse Vincent (MIT): https://github.com/obra/superpowers
 - Ponytail by DietrichGebert (MIT): https://github.com/DietrichGebert/ponytail
 - laconic by Gabriel Barberini (MIT): https://github.com/GabrielBarberini/laconic
+- MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
+- apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - repo-starter by klangche, the mandatory base:
   https://github.com/klangche/repo-starter (its "Added by me" list
   carries over: agent-as-installer lifecycle, sha256 receipt, all-agent
