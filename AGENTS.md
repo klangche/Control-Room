@@ -18,6 +18,9 @@ Controlroom must preserve the complete Repo-Starter lifecycle while adding pre-i
 - Bump line 1 of `MANIFEST.txt` (SemVer) in every pull request that changes an installed file.
 - Must work for every agent: canon in `AGENTS.md`, thin pointers only (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), skills as plain files. Install must also work for an agent without Python (`INSTALL.md`).
 
+## Principle: the agent does the work, the owner only approves
+Do everything for the owner: settings, branches, protection, files. The owner only clicks OK or approves. If an action is impossible from here (for example repository settings are blocked), do not hand over a bare to-do: guide step by step with direct links, then verify the result yourself through the API and confirm what is and is not set.
+
 ## Workflow
 Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases. See `templates/AGENTS.workflow.md` for the installed workflow.
 
@@ -30,6 +33,7 @@ Use plan issues, one issue/branch/pull request per step, change fragments, indep
 - The body states what was tested and what was not.
 - When several pull requests are open, tell the owner the merge order and what depends on what.
 - Discuss with the owner before changing these rules.
+- Required settings: default branch `dev`; protection on `dev` and `main` requiring the `test` check. Verify read-only: `gh api repos/klangche/Controlroom --jq .default_branch` and `gh api repos/klangche/Controlroom/branches/<branch>/protection --jq .required_status_checks.contexts`.
 
 ### Without git (AI chat, no repository)
 The same rules apply in an equivalent form:
