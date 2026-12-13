@@ -45,6 +45,8 @@ In an installing project without git, the same rules apply in an equivalent form
 - Before replacing anything, say what will change and how to roll it back.
 
 ## Project
+- Integration branch: main
+- Release branch: main
 - Goal: Replace Repo-Starter with a context-selectable operating model for human and AI-assisted repositories.
 - Users: Developers, knowledge workers, and personal project owners.
 - Platforms: Windows, macOS, and Linux with Python 3.10+.

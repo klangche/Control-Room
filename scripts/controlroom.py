@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controlroom reference installer: install, update, uninstall, validate, parity, package."""
-import argparse, hashlib, json, re, shutil, sys, tempfile, zipfile
+import argparse, hashlib, json, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +27,45 @@ def above_project(text):
 def project_section(text):
     m = PROJECT_RE.search(text)
     return text[m.start():] if m else None
+
+
+def setting(project, key, default):
+    """Read '- Key: value' (or 'Key: value') from the Project section; the default when unset."""
+    m = re.search(rf"^[ \t]*(?:- )?{re.escape(key)}:[ \t]*(\S+)", project or "", re.M)
+    return m.group(1) if m else default
+
+
+BRANCH_LINES = "- Integration branch: dev\n- Release branch: main\n- Release after features: 5\n"
+
+
+def adopt_branches(project, adopt):
+    """Existing Project without 'Integration branch:': propose dev/main, write it only when the owner approved."""
+    if re.search(r"^[ \t]*(?:- )?Integration branch:", project, re.M): return project
+    if not adopt:
+        print("Proposal (needs owner approval): '## Project' has no 'Integration branch:'. Behaviour stays on `main`.\n"
+              "Add to '## Project':\n" + BRANCH_LINES + "or run update again with --adopt-branches.")
+        return project
+    print("Added branch settings to '## Project' (owner approved): integration dev, release main.")
+    return project.replace("## Project\n", "## Project\n\n" + BRANCH_LINES, 1)
+
+
+def release_check(target):
+    """0 = feature may start, 3 = release stop. Counts 'Type: Added' fragments on integration but not on release."""
+    target = Path(target); agents = target / "AGENTS.md"
+    proj = project_section(agents.read_text(encoding="utf-8")) if agents.exists() else None
+    integ, rel = setting(proj, "Integration branch", "main"), setting(proj, "Release branch", "main")
+    limit = int(setting(proj, "Release after features", "5"))
+    if integ == rel or limit == 0: print("Release stop off."); return 0
+    git = lambda *a: subprocess.run(["git", "-C", str(target), *a], capture_output=True, text=True)
+    names = git("diff", "--name-only", "--diff-filter=A", f"{rel}...{integ}", "--", "changes/")
+    if names.returncode: raise SystemExit(f"git could not compare {rel} and {integ}: {names.stderr.strip()}")
+    count = sum(bool(re.search(r"^Type:\s*Added\s*$", git("show", f"{integ}:{n}").stdout, re.M))
+                for n in names.stdout.split() if n != "changes/README.md")
+    print(f"{count} Added change(s) on {integ} not yet on {rel}; limit {limit}.")
+    if count >= limit:
+        print(f"RELEASE STOP: do not start a feature. Tell the owner and propose a release PR {integ} -> {rel} with its merge order.")
+        return 3
+    return 0
 
 
 def sha(path):
@@ -108,7 +147,7 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
-def install(target, config):
+def install(target, config, adopt=False):
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
     old, legacy = read_lock(target)
     v1 = is_v1(target, old)
@@ -130,6 +169,7 @@ def install(target, config):
         if rel == "AGENTS.md": text = above_project(text)
         elif text.encode("utf-8") == plan[rel]: continue
         if text.strip(): moved.append(f"\n### Previous rules from `{rel}` (moved at install, review and trim)\n\n" + "\n".join("> " + l for l in text.strip().splitlines()) + "\n")
+    if project: project = adopt_branches(project, adopt)
     if moved:
         project = (project or (ROOT / "templates/PROJECT.md").read_text(encoding="utf-8")).rstrip("\n") + "\n" + "".join(moved)
     plan["AGENTS.md"] = generate_agents(config, project).encode("utf-8")
@@ -305,6 +345,19 @@ def package(output):
     print(out)
 
 
+def release_stop_test():
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        g("init", "-q", "-b", "main"); (t / "AGENTS.md").write_text("## Project\n\n- Integration branch: dev\n- Release branch: main\n- Release after features: 2\n")
+        (t / "changes").mkdir(); (t / "changes/README.md").write_text("x"); g("add", "."); g("commit", "-qm", "base"); g("checkout", "-qb", "dev")
+        assert release_check(t) == 0
+        for i, kind in enumerate(["Added", "Fixed", "Added"]):
+            (t / f"changes/{i}-x.md").write_text(f"Type: {kind}\nSummary: s\nBreaking: no\n"); g("add", "."); g("commit", "-qm", str(i))
+            assert release_check(t) == (3 if i == 2 else 0), f"release stop wrong after {kind}"
+        (t / "AGENTS.md").write_text("## Project\n\n- Release after features: 0\n"); assert release_check(t) == 0, "unset branch must not stop"
+
+
 def self_test():
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
@@ -320,6 +373,18 @@ def self_test():
         assert validate(t) == 0, "filling Project must not count as a change"
         install(t, cfg)
         assert project_section((t / "AGENTS.md").read_text(encoding="utf-8")) == "## Project\n\n- Goal: kept\n"
+        # Branch settings: an update keeps the owner's value, proposes one when unset, adopts only on approval.
+        old = (t / "AGENTS.md").read_text(encoding="utf-8")
+        (t / "AGENTS.md").write_text(old.replace("- Goal: kept\n", "- Goal: kept\n- Integration branch: develop\n"), encoding="utf-8")
+        install(t, cfg)
+        assert "Integration branch: develop" in (t / "AGENTS.md").read_text(encoding="utf-8"), "owner branch overwritten"
+        (t / "AGENTS.md").write_text(old, encoding="utf-8")
+        install(t, cfg)
+        assert "Integration branch" not in project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "branch set without approval"
+        install(t, cfg, adopt=True)
+        assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
+        (t / "AGENTS.md").write_text(old, encoding="utf-8")
+        release_stop_test()
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
         assert (t / ".controlroom/core/00-language.md").read_text() == "owner edit\n", "edited .controlroom file overwritten"
@@ -339,11 +404,12 @@ def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("configure")
     for name in ("install", "update"):
-        p = sub.add_parser(name); p.add_argument("target"); p.add_argument("--config"); p.add_argument("--non-interactive", action="store_true")
+        p = sub.add_parser(name); p.add_argument("target"); p.add_argument("--config"); p.add_argument("--non-interactive", action="store_true"); p.add_argument("--adopt-branches", action="store_true", help="owner approved: add dev/main branch settings to ## Project")
     p = sub.add_parser("uninstall"); p.add_argument("target")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--yes", dest="keep_agents", action="store_false", default=None, help="owner said: delete AGENTS.md")
     g.add_argument("--keep-agents", dest="keep_agents", action="store_true", help="owner said: keep AGENTS.md")
+    p = sub.add_parser("release-check", help="release stop: exit 3 when too many Added changes wait for release"); p.add_argument("target", nargs="?", default=".")
     p = sub.add_parser("validate"); p.add_argument("target")
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
@@ -360,8 +426,9 @@ def main():
         elif a.cmd == "update" and (Path(a.target) / ".controlroom/config.json").exists():
             cfg = load_config(Path(a.target) / ".controlroom/config.json"); print("Keeping the existing Controlroom philosophy selection.")
         else: cfg = choose()
-        install(a.target, cfg)
+        install(a.target, cfg, a.adopt_branches)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
+    elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
     elif a.cmd == "package": package(a.output)
