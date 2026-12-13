@@ -18,8 +18,31 @@ Controlroom must preserve the complete Repo-Starter lifecycle while adding pre-i
 - Bump line 1 of `MANIFEST.txt` (SemVer) in every pull request that changes an installed file.
 - Must work for every agent: canon in `AGENTS.md`, thin pointers only (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), skills as plain files. Install must also work for an agent without Python (`INSTALL.md`).
 
+## Principle: the agent does the work, the owner only approves
+Do everything for the owner: settings, branches, protection, files. The owner only clicks OK or approves. If an action is impossible from here (for example repository settings are blocked), do not hand over a bare to-do: guide step by step with direct links, then verify the result yourself through the API and confirm what is and is not set.
+
 ## Workflow
-Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases. See `templates/AGENTS.workflow.md` for the installed workflow.
+Controlroom is a framework installed into other repositories. Its own repository has no `dev` branch: pull requests target `main` directly, are rebased, open as ready (never draft), only after the mandatory checks are green, one change each, with a version bump and a `changes/` fragment, a body that states what was tested and not, and the merge order when several are open. Never push to `main`.
+
+The rules below are what Controlroom installs and enforces in repositories that use it. See `templates/AGENTS.workflow.md` for the installed text. Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases.
+
+### Pull request rules for installing repositories
+- Every pull request targets `dev`. `dev` merges to `main` only at release. Never push to `main` or `dev`.
+- Open it ready for review, never as a draft. Mark it ready only after the mandatory checks are green.
+- Rebase on `dev` and resolve conflicts before handing over.
+- One pull request per change, no side changes.
+- Every pull request bumps the version and adds a `changes/` fragment.
+- The body states what was tested and what was not.
+- When several pull requests are open, tell the owner the merge order and what depends on what.
+- Discuss with the owner before changing these rules.
+- Required settings: default branch `dev`; protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
+
+### Without git (AI chat, no repository)
+In an installing project without git, the same rules apply in an equivalent form:
+- Every change is one numbered version of the file (`name.v3.md`); the previous version is kept, never overwritten. Rolling back means restoring a kept version.
+- Each version carries a version number and a changelog line (what changed, what was tested, what was not).
+- Stay on one stable version until the owner approves the next; announce which versions depend on which.
+- Before replacing anything, say what will change and how to roll it back.
 
 ## Project
 - Goal: Replace Repo-Starter with a context-selectable operating model for human and AI-assisted repositories.
