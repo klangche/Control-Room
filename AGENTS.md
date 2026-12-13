@@ -21,6 +21,16 @@ Controlroom must preserve the complete Repo-Starter lifecycle while adding pre-i
 ## Workflow
 Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases. See `templates/AGENTS.workflow.md` for the installed workflow.
 
+### Pull request rules
+- Every pull request targets `dev`. `dev` merges to `main` only at release. Never push to `main` or `dev`.
+- Open it ready for review, never as a draft. Mark it ready only after the mandatory checks are green.
+- Rebase on `dev` and resolve conflicts before handing over.
+- One pull request per change, no side changes.
+- Every pull request bumps the version (`MANIFEST.txt` line 1) and adds a `changes/` fragment.
+- The body states what was tested and what was not.
+- When several pull requests are open, tell the owner the merge order and what depends on what.
+- Discuss with the owner before changing these rules.
+
 ## Project
 - Goal: Replace Repo-Starter with a context-selectable operating model for human and AI-assisted repositories.
 - Users: Developers, knowledge workers, and personal project owners.
