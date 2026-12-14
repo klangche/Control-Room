@@ -33,6 +33,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - One pull request per change, no side changes.
 - Every pull request bumps the version and adds a `changes/` fragment.
 - The body states what was tested and what was not.
+- Testable before merge: if the owner should try the change (an app), CI runs on `pull_request` and uploads build artifacts. The body starts with a `Testa här` section linking them (the Actions run's artifacts or a preview link), updated when CI finishes; mark ready only after that. If no artifact can be made, say why at the top and explain how to test. The owner never has to merge just to test.
 - When several pull requests are open, tell the owner the merge order and what depends on what.
 - Discuss with the owner before changing these rules.
 - Required settings: default branch `dev`; protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
@@ -40,6 +41,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 ### Without git (AI chat, no repository)
 In an installing project without git, the same rules apply in an equivalent form:
 - Every change is one numbered version of the file (`name.v3.md`); the previous version is kept, never overwritten. Rolling back means restoring a kept version.
+- Show the test link or file first, together with the version.
 - Each version carries a version number and a changelog line (what changed, what was tested, what was not).
 - Stay on one stable version until the owner approves the next; announce which versions depend on which.
 - Before replacing anything, say what will change and how to roll it back.
