@@ -35,6 +35,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - The body states what was tested and what was not.
 - Testable before merge: if the owner should try the change (an app), CI runs on `pull_request` and uploads build artifacts. The body starts with a `Testa här` section linking them (the Actions run's artifacts or a preview link), updated when CI finishes; mark ready only after that. If no artifact can be made, say why at the top and explain how to test. The owner never has to merge just to test.
 - When several pull requests are open, tell the owner the merge order and what depends on what.
+- Focus mode: at most one to two tasks in progress; new ideas go to the idea bank (GitHub issues labelled `idé`, or `IDEABANK.md` without git) with date and source. Review it at each release and when a task finishes: merge duplicates, suggest combining, suggest issues. Ask "Avsluta pågående (rekommenderas)" or "Prioritera idén". See `templates/AGENTS.workflow.md`.
 - Discuss with the owner before changing these rules.
 - Required settings: default branch `dev`; protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
 
