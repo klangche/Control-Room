@@ -21,6 +21,12 @@
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
   merge just to test.
+- Screenshots: a pull request with a graphical change includes screenshots of
+  the changed views. Default: the `pr-screenshots` workflow (Playwright, set
+  up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
+  them as artifacts and comments the link next to `Testa här`. When CI cannot
+  run (AI chat without git), the agent takes screenshots itself and shows
+  them with the version. If neither works, say why in the body.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
