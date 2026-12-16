@@ -14,6 +14,8 @@ GEMINI.md
 .github/ISSUE_TEMPLATE/plan.yml
 .github/workflows/close-issues.yml
 .github/workflows/labels.yml
+.github/workflows/merge-order-recheck.yml
+.github/workflows/merge-order.yml
 .github/workflows/pr-screenshots.yml
 .github/workflows/post-merge.yml
 .github/workflows/update-check.yml
