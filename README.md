@@ -34,6 +34,8 @@ python scripts/controlroom.py uninstall TARGET
 - **Philosophies.** Repo-Starter and Controlroom Core are always installed. Engineering, Work, Personal, Writing and Research are optional and chosen at install time.
 - **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost.
 - **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a `changes/` fragment (the version is set automatically after merge, never edited by hand), a statement of what was and was not tested, and the merge order when several are open.
+- **Automatic versions.** A pull request only adds a `changes/` fragment, with an optional `Bump: major|minor|patch` line. After merge the zero-token `version` workflow computes the next version, commits `Version X.Y.Z` and tags it, so parallel pull requests never conflict on the version. `.controlroom/version.json` names the version file; empty means off.
+- **Zero-token update check.** A scheduled workflow compares the installed version with this repository and keeps one rolling issue when a newer release waits. Tell the agent `update controlroom` (any case, with or without space or hyphen) to apply it.
 - **Test before merge.** CI uploads build artifacts and, for graphical changes, screenshots, linked at the top of the pull request.
 - **Design layer.** Optional rules for trying a new look on a `design` branch as a separate UI layer, with fixed status colors (`palette.py generate --status fixed`).
 - **Screenshots for any project.** `.controlroom/screenshots.json` sets one `type`: `app` (each target's command on its own OS writes a PNG to `$OUT`), `web` (build, start, Playwright), `url` (Playwright against a preview URL), `cli` (terminal output as text), `none` (no visual output) or `custom` (the repo keeps its own flow). Pushes to the integration and release branch store baselines on a `screenshots` branch; one comment per pull request, updated in place, shows the shots next to the baseline. Fork pull requests are skipped, closed ones are removed, the branch keeps at most 30 pull request folders and 100 commits, and `only_if_changed` skips docs-only changes. Needs Actions write permission. Without the file nothing runs.
@@ -42,6 +44,10 @@ python scripts/controlroom.py uninstall TARGET
 - **Owner-step guides.** Steps only the owner can do (default branch, branch ruleset, auto-delete head branches, Actions permissions) become one click-by-click issue with direct links, exact text to type and options to pick or leave unticked. `update` checks each step through the GitHub API and marks it done, open, or could not be checked. `owner-steps` re-verifies them afterwards so the agent can update and close the issue.
 - **Safe lifecycle.** Install, update and uninstall are tracked by a sha256 lock file and never delete or overwrite files the owner edited.
 - **Language.** All repository content is English. The user may talk to the agent in any language.
+
+## Name and repository
+
+The project is called Control Room and lives at https://github.com/klangche/Control-Room. It was renamed from `klangche/Controlroom`; old web, `git` and API URLs redirect, but every reference here uses the new name. The `controlroom` command, the `.controlroom/` folder, config keys and `update controlroom` keep their names, so installed repositories keep working.
 
 ## How it is built
 
@@ -90,7 +96,3 @@ The README must describe the current rules and features. CI enforces it:
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
-
-## Repository rename
-
-The repository was renamed from `klangche/Controlroom` to `klangche/Control-Room`. Old web, `git` and API URLs redirect automatically, but all references in this repository use the new name. The `controlroom` command, the `.controlroom/` folder and config keys keep their names, so installed repositories keep working.
