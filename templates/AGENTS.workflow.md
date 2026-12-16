@@ -69,6 +69,10 @@
   checked". The issue ends with "Done when ...". Never write only "go to
   Settings". `python scripts/controlroom.py update` prints the guide with
   `OWNER/REPO`, branch names and check names filled in from the repository.
+  When the owner says the steps are done, the agent runs
+  `python scripts/controlroom.py owner-steps` (exit 0 = every checkable step is
+  done), updates each step's state in the issue, and closes the issue when
+  all checkable steps pass; a step that cannot be checked is asked once.
 
 # Release stop
 

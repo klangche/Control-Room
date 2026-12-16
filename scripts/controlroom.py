@@ -799,6 +799,7 @@ def main():
     g.add_argument("--yes", dest="keep_agents", action="store_false", default=None, help="owner said: delete AGENTS.md")
     g.add_argument("--keep-agents", dest="keep_agents", action="store_true", help="owner said: keep AGENTS.md")
     p = sub.add_parser("release-check", help="release stop: exit 3 when too many Added changes wait for release"); p.add_argument("target", nargs="?", default=".")
+    p = sub.add_parser("owner-steps", help="verify the owner steps through the API: prints the guide with fresh states, or says all checkable steps are done"); p.add_argument("target", nargs="?", default=".")
     p = sub.add_parser("validate"); p.add_argument("target")
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
     p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
@@ -821,6 +822,9 @@ def main():
         install(a.target, cfg, a.adopt_branches)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
+    elif a.cmd == "owner-steps":
+        t = Path(a.target); r = owner_steps_issue(t, project_section((t / "AGENTS.md").read_text(encoding="utf-8")) or "")
+        print(f"{r[0]}\n{r[1]}" if r else "Every step that can be checked is done (or there is no GitHub remote or API access)."); raise SystemExit(0 if not r else 4)
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
     elif a.cmd == "readme-check": raise SystemExit(readme_check(a.base))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
