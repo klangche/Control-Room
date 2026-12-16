@@ -48,6 +48,9 @@ jobs:
             exit 0
           fi
           line="- #${PR} ${TITLE}"
+          # labels.yml mirrors repo-starter exactly, so create ours here
+          gh label create post-merge --color c5def5 --description "Rolling issue collecting follow-ups" 2>/dev/null || true
+          gh label create follow-up --color fbca04 --description "Merged change that needs a rules, memory or docs update" 2>/dev/null || true
           if [ -z "$issue" ]; then
             {
               printf '%s\n' 'Merged pull requests that need a follow-up, one line each.'
