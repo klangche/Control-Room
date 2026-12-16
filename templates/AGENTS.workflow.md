@@ -40,6 +40,9 @@
   integration branch is where work and betas happen.
 - GitHub closes "Closes #N" issues only on a merge to the default branch. The
   `close-issues` workflow closes them on a merge to the integration branch.
+- The `pr-target` workflow fails a pull request to the release branch unless
+  it comes from the integration branch (the release) or is named `hotfix/...`.
+  If it fails, change the base to the integration branch.
 
 # Release stop
 
