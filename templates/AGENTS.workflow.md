@@ -14,6 +14,10 @@
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
   request. Bump the version and add a fragment. State what was tested and
   what was not. With several open pull requests, state the merge order.
+- Merge order is enforced: write `after #N` (or `depends on #N`) in the body
+  for every pull request that must merge first. The `merge-order` check
+  fails until each one is merged and is re-run when it merges. It is a
+  required check, listed in the owner steps issue.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
   (or a preview link). The pull request body starts with a `Test here`
