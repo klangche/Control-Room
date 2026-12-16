@@ -23,6 +23,14 @@
 - A CI job that never got a runner is re-run automatically, up to 3 times
   (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
   `["CI"]`). A real failure is never re-run.
+- Steps only a person can do after a release are listed in
+  `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
+  edited by the owner; `## Project` stays untouched). Merging the release
+  opens one issue with a direct link for each (`release-steps`).
+- Head branches are deleted automatically after merge: a repository setting
+  (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
+  delete head branches"). The owner steps issue lists it as a checkbox with
+  this link. Never delete `main`, `dev` or the release branch.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
   (or a preview link). The pull request body starts with a `Test here`
@@ -108,6 +116,9 @@
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+- When `update` prints "Owner action needed" (the default branch is still the
+  integration branch while the release branch differs), open that issue as
+  printed, with its direct links, and link it in the update pull request.
 
 # Post-merge update
 
@@ -139,3 +150,30 @@
   installed version with the latest once per release.
 - Never update on your own. When the owner says `update controlroom`, run the
   update and close the issue in that pull request.
+
+# Commit credit
+
+- Credit goes to whoever actually orchestrates the work: the person who asked
+  for it and drives it in this session. That person is the git author of the
+  agent's commits (`git commit --author "Name <id+login@users.noreply.github.com>"`);
+  the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
+  Never credit someone who did not request or drive the work.
+- Take the orchestrator from the session (the requester's login, shown in the
+  session context or `gh api user`). `Owner:` in `## Project` is only the
+  fallback when the session names no one.
+- GitHub counts a commit for a person when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address
+  (`<id>+<login>@users.noreply.github.com`), never a private email, unless
+  they say otherwise.
+- Do not rewrite history to change credit on existing commits; apply the rule
+  to new commits only.
+- Without git: each version's changelog line names the orchestrator as author
+  and the AI as co-author.
+
+# Code
+
+- A data format that other code or people read (database, config, export)
+  has a version `MAJOR.MINOR`. An addition that old readers can ignore is
+  a minor version (6.1 -> 6.2). A removal, rename or change of meaning is a
+  major version (6.x -> 7.0) in a new folder, with a migration. Do not make
+  a new major for an addition.
