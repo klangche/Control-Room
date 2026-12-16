@@ -255,6 +255,7 @@ def install(target, config, adopt=False):
     if old_version and ".controlroom/version.json" in seeded:
         print("Migration (3.28.0): pull requests no longer edit the version; the `version` workflow sets it after merge from `changes/` fragments (optional `Bump:` line). "
               "Ask the owner which file holds the project's version (for example VERSION or package.json) and put its path in `.controlroom/version.json` as {\"file\": \"<path>\"}; empty keeps it off. Drop manual version bumps from open pull requests.")
+    screenshots_migration(target, old_version)
     if legacy: print("Migrated from repo-starter: .repo-starter.lock renamed to .repo-starter.lock.migrated")
     if v1: print("Migrated from repo-starter v1: CLAUDE.md copy of the canon replaced.")
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
@@ -263,6 +264,28 @@ def install(target, config, adopt=False):
     mig = owner_steps_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
     if mig: print(f"Owner action needed. Open an issue (label documentation, a click-by-click guide in English) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
+
+
+def screenshots_migration(target, old_version):
+    """Update only: no .controlroom/screenshots.json yet. Ask once; write custom (own flow, untouched) or none only on a yes."""
+    f = Path(target) / ".controlroom/screenshots.json"
+    if not old_version or f.exists(): return
+    wf = Path(target) / ".github/workflows"
+    own = sorted(w.name for w in wf.glob("*.y*ml") if "screenshot" in w.name.lower() and f".github/workflows/{w.name}" not in MANIFEST) if wf.is_dir() else []
+    if own:
+        print(f"This repository has its own screenshot flow ({', '.join(own)}). Controlroom will not touch it. Set type custom so Controlroom says so honestly?")
+        kind, raw = "custom", ask("Write {\"type\": \"custom\"}? [Y/n] ").strip().lower()
+        yes = raw in ("y", "yes")
+    else:
+        print("No screenshots.json. Does this project have no visual output at all (no web page, app window or CLI worth showing)?")
+        kind, raw = "none", ask("Write {\"type\": \"none\"}? [y/N] ").strip().lower()
+        yes = raw in ("y", "yes")
+    if yes:
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps({"type": kind}) + "\n", encoding="utf-8")
+        print(f"Wrote .controlroom/screenshots.json: type {kind}.")
+    elif not raw:
+        print(f"Unanswered (no terminal): ask the owner once, then write .controlroom/screenshots.json with type {kind}, or set type app, web, url or cli (see README).")
+    else: print("Left unset: set a type in .controlroom/screenshots.json when ready (app, web, url, cli, none or custom).")
 
 
 STEP_NOTE = {"open": "open", "done": "done, checked", "unknown": "could not be checked"}
@@ -854,6 +877,14 @@ def self_test():
         install(t, cfg)
         assert project_section((t / "AGENTS.md").read_text(encoding="utf-8")) == "## Project\n\n- Goal: kept\n"
         assert "Build" in (t / ".controlroom/ci.json").read_text(encoding="utf-8"), "owner-edited ci.json overwritten"
+        sf = t / ".controlroom/screenshots.json"; assert not sf.exists(), "no terminal must not write screenshots.json"
+        global ask; real_ask = ask
+        try:
+            ask = lambda prompt: "y"; install(t, cfg); assert json.loads(sf.read_text())["type"] == "none", "no own flow + yes must write none"
+            sf.unlink(); (t / ".github/workflows/my-screenshots.yml").write_text("name: mine\n"); install(t, cfg)
+            assert json.loads(sf.read_text())["type"] == "custom" and (t / ".github/workflows/my-screenshots.yml").read_text() == "name: mine\n", "own flow must become custom and stay untouched"
+            sf.write_text('{"type": "web"}'); install(t, cfg); assert json.loads(sf.read_text())["type"] == "web", "existing file must be left alone"
+        finally: ask = real_ask; sf.unlink(missing_ok=True); (t / ".github/workflows/my-screenshots.yml").unlink(missing_ok=True)
         # Branch settings: an update keeps the owner's value, proposes one when unset, adopts only on approval.
         old = (t / "AGENTS.md").read_text(encoding="utf-8")
         (t / "AGENTS.md").write_text(old.replace("- Goal: kept\n", "- Goal: kept\n- Integration branch: develop\n"), encoding="utf-8")
