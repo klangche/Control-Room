@@ -19,6 +19,6 @@ python scripts/controlroom.py package --output dist/controlroom.zip
 - Pull requests target `dev`.
 - Merges to `dev` may create `vX.Y.Z-beta.N` prereleases.
 - Stable releases are created from `main` through GitHub Actions.
-- Versions follow Semantic Versioning.
+- Versions follow Semantic Versioning and are set automatically after merge by the `version` workflow from `changes/` fragments (`Bump:` line); pull requests never edit them.
 - Release notes use pull request titles and `changes/*.md` fragments.
 - The release archive contains all paths in `MANIFEST.txt`.

@@ -1,7 +1,15 @@
 # Controlroom additions to section 6
 
 - Every non-release pull request adds one fragment `changes/<issue>-<slug>.md`
-  (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
+  (`Type:`, `Summary:`, `Breaking:`, optional `Bump: major|minor|patch`).
+  Never edit the version in a pull request: the `version` workflow sets it
+  after merge from the new fragments (default `Breaking: yes` = major,
+  `Type: Added` = minor, else patch), commits `Version X.Y.Z`, tags
+  `vX.Y.Z`, or opens a `Version X.Y.Z` pull request where the branch is
+  protected. The version file is named in `.controlroom/version.json`
+  (`{"file": "VERSION"}`; empty = off). Rollback: revert the version commit.
+  Without git, each new numbered version carries its own version number.
+  Release notes are built from pull
   request titles and these fragments; release automation removes them.
 
 # Pull request rules
@@ -12,7 +20,7 @@
   at release. Never hard-code a branch name; read it from `## Project`.
 - Open it ready, never draft, and only after the mandatory checks are green.
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
-  request. Bump the version and add a fragment. State what was tested and
+  request. Add a fragment (never edit the version). State what was tested and
   what was not. With several open pull requests, state the merge order.
 - Merge order is enforced: write `after #N` (or `depends on #N`) in the body
   for every pull request that must merge first. The `merge-order` check
@@ -142,7 +150,7 @@
   pull request per release titled `Post-merge: ...` (a new numbered version without
   git). If nothing is out of date, comment why and close the issue.
 - Updates are never made directly on the integration or release branch. The
-  follow-up has a version bump and a `changes/` fragment, so it is traceable
+  follow-up has a `changes/` fragment (the version follows after merge), so it is traceable
   and rolls back by reverting it.
 - Rules the owner decided are changed only after the owner agrees. The agent
   records what was decided, it does not invent rules.

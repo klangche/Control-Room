@@ -16,14 +16,14 @@ Controlroom must preserve the complete Repo-Starter lifecycle while adding pre-i
 - Never delete an edited target file during update or uninstall.
 - Validate with `python scripts/controlroom.py self-test` and `python scripts/controlroom.py parity <repo-starter checkout>` before claiming completion.
 - Nothing from repo-starter may be dropped: every repo-starter manifest file stays in `MANIFEST.txt`, and its AGENTS.md sections 0-12 stay verbatim in `philosophies/repo-starter/instructions.md`. `parity` enforces both.
-- Bump line 1 of `MANIFEST.txt` (SemVer) in every pull request that changes an installed file.
+- Never edit line 1 of `MANIFEST.txt` (the version) in a pull request. Add a `changes/` fragment instead, with an optional `Bump: major|minor|patch` line; the `version` workflow sets the version after merge and `version-check` fails a pull request that edits it.
 - Must work for every agent: canon in `AGENTS.md`, thin pointers only (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), skills as plain files. Install must also work for an agent without Python (`INSTALL.md`).
 
 ## Principle: the agent does the work, the owner only approves
 Do everything for the owner: settings, branches, protection, files. The owner only clicks OK or approves. If an action is impossible from here (for example repository settings are blocked), do not hand over a bare to-do: guide step by step with direct links, then verify the result yourself through the API and confirm what is and is not set.
 
 ## Workflow
-Controlroom is a framework installed into other repositories. Its own repository has no `dev` branch: pull requests target `main` directly, are rebased, open as ready (never draft), only after the mandatory checks are green, one change each, with a version bump and a `changes/` fragment, a body that states what was tested and not, and the merge order when several are open. Never push to `main`.
+Controlroom is a framework installed into other repositories. Its own repository has no `dev` branch: pull requests target `main` directly, are rebased, open as ready (never draft), only after the mandatory checks are green, one change each, with a `changes/` fragment (no version edit), a body that states what was tested and not, and the merge order when several are open. Never push to `main`.
 
 The rules below are what Controlroom installs and enforces in repositories that use it. See `templates/AGENTS.workflow.md` for the installed text. Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases.
 
@@ -32,14 +32,14 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - Open it ready for review, never as a draft. Mark it ready only after the mandatory checks are green.
 - Rebase on `dev` and resolve conflicts before handing over.
 - One pull request per change, no side changes.
-- Every pull request bumps the version and adds a `changes/` fragment.
+- Every pull request adds a `changes/` fragment and never edits the version. The fragment declares the bump (`Bump: major|minor|patch`; default: `Breaking: yes` = major, `Type: Added` = minor, else patch). The `version` workflow (no AI) computes the next version after merge from the new fragments, commits `Version X.Y.Z` and tags `vX.Y.Z` (or opens a `Version X.Y.Z` pull request where the branch is protected). The version file is named in `.controlroom/version.json`; empty means off. Rollback: revert the version commit.
 - The body states what was tested and what was not.
 - Testable before merge: if the owner should try the change (an app), CI runs on `pull_request` and uploads build artifacts. The body starts with a `Test here` section linking them (the Actions run's artifacts or a preview link), updated when CI finishes; mark ready only after that. If no artifact can be made, say why at the top and explain how to test. The owner never has to merge just to test.
 - Screenshots: every pull request with a graphical change includes screenshots of the changed views. Default: the `pr-screenshots` Action (Playwright, configured in `.controlroom/screenshots.json`) runs on `pull_request`, uploads them as artifacts and comments the link next to `Test here`. If CI cannot run (e.g. plain AI chat without git), the agent captures and shows the screenshots itself. If neither is possible, say why in the body. See `templates/AGENTS.workflow.md`.
 - When several pull requests are open, tell the owner the merge order and what depends on what. Write `after #N` in the body for each pull request that must merge first; the `merge-order` check enforces it.
 - Focus mode: at most one to two tasks in progress; new ideas go to the idea bank (GitHub issues labelled `idea`, or `IDEABANK.md` without git) with date and source. Review it at each release and when a task finishes: merge duplicates, suggest combining, suggest issues. Ask "Finish current work (recommended)" or "Prioritize the idea". See `templates/AGENTS.workflow.md`.
 - MCP integrations: new ones use Cloudflare Code Mode by default (MCP server stays underneath); plain MCP is fine for 1-3 simple tools if the pull request says why; the pull request states roughly how many tokens are saved. See `templates/AGENTS.workflow.md`.
-- Post-merge update: a merged pull request labelled `follow-up` (or with the ticked box "Needs follow-up") adds a line to the one rolling issue `Post-merge updates`; the agent updates rules, memory and docs in one follow-up pull request per release (`Post-merge: ...`) with a version bump and `changes/` fragment, never directly on a protected branch, and never changing owner-decided rules without agreement. See `templates/AGENTS.workflow.md`.
+- Post-merge update: a merged pull request labelled `follow-up` (or with the ticked box "Needs follow-up") adds a line to the one rolling issue `Post-merge updates`; the agent updates rules, memory and docs in one follow-up pull request per release (`Post-merge: ...`) with a `changes/` fragment, never directly on a protected branch, and never changing owner-decided rules without agreement. See `templates/AGENTS.workflow.md`.
 - A CI job that never got a runner is re-run automatically, up to 3 times. A real failure is never re-run.
 - Steps only a person can do after a release are listed in `.controlroom/release-steps.json`. Merging the release opens one issue with a direct link for each.
 - Head branches are deleted automatically after merge (repository setting, listed with a direct link in the owner steps issue). Never delete `main`, `dev` or the release branch.

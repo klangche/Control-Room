@@ -20,6 +20,7 @@ GEMINI.md
 .github/workflows/pr-target.yml
 .github/workflows/post-merge.yml
 .github/workflows/update-check.yml
+.github/workflows/version.yml
 .github/workflows/release-steps.yml
 .github/workflows/retry-no-runner.yml
 .claude/agents/code-reviewer.md
