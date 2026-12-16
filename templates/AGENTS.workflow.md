@@ -59,10 +59,20 @@
   it comes from the integration branch (the release) or is named `hotfix/...`.
   If it fails, change the base to the integration branch.
 - Owner-only steps (repository settings, protection, default branch, secrets)
-  always become one issue (label `documentation`) with a checklist and a
-  direct link to the exact settings page (`https://github.com/OWNER/REPO/settings/...`),
-  and the pull request links that issue. Never say "go to Settings" without
-  the link. Verify the result afterwards through the API.
+  always become one issue (label `documentation`), and the pull request links
+  it. The issue is a foolproof guide, in English. Every step has: a direct
+  link to the exact settings page; numbered clicks, each naming the button or
+  field as it is written on screen; the exact text to type and the exact
+  option to pick; what NOT to tick; and how to see that it worked. Before
+  opening it, the agent checks through the API what is already done and marks
+  those steps "done (checked)". What it cannot check is marked "could not be
+  checked". The issue ends with "Done when ...". Never write only "go to
+  Settings". `python scripts/controlroom.py update` prints the guide with
+  `OWNER/REPO`, branch names and check names filled in from the repository.
+  When the owner says the steps are done, the agent runs
+  `python scripts/controlroom.py owner-steps` (exit 0 = every checkable step is
+  done), updates each step's state in the issue, and closes the issue when
+  all checkable steps pass; a step that cannot be checked is asked once.
 
 # Release stop
 
