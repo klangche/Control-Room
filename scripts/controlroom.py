@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controlroom reference installer: install, update, uninstall, validate, parity, package."""
-import argparse, hashlib, json, re, shutil, subprocess, sys, tempfile, zipfile
+import argparse, contextlib, hashlib, io, json, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -198,9 +198,17 @@ def install(target, config, adopt=False):
     for d in ("changes", "status"): (target / d).mkdir(exist_ok=True)
     lock = {"schema_version": 1, "product": "Controlroom", "version": VERSION, "config": config,
             "files": {p: sha(target / p) for p in sorted(plan)}}
+    lp = target / ".controlroom.lock"; old_version = json.loads(lp.read_text(encoding="utf-8")).get("version") if lp.exists() else None
+    added = [r for r in lock["files"] if r not in old]; updated = [r for r, h in lock["files"].items() if r in old and old[r] != h]
     (target / ".controlroom.lock").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     if legacy: (target / ".repo-starter.lock").rename(target / ".repo-starter.lock.migrated")
     print(f"Controlroom {VERSION}: installed {len(plan)} files. Philosophies: {', '.join(config['philosophies']) or 'core only'}")
+    if old_version and old_version != VERSION:
+        print(f"What changed: {old_version} -> {VERSION}" + (" (MAJOR: read the notes in the pull request before relying on it)" if old_version.split(".")[0] != VERSION.split(".")[0] else ""))
+        for label, names in (("Added", added), ("Updated", updated), ("Removed", stale)):
+            if names: print(f"- {label} ({len(names)}): " + ", ".join(names))
+        print("Release notes: the `changes/` fragments in the Controlroom checkout you updated from.")
+    elif old_version: print(f"Already on {VERSION}: nothing changed in the installed files." if not (added or updated) else f"Same version {VERSION}; refreshed: " + ", ".join(added + updated))
     if legacy: print("Migrated from repo-starter: .repo-starter.lock renamed to .repo-starter.lock.migrated")
     if v1: print("Migrated from repo-starter v1: CLAUDE.md copy of the canon replaced.")
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
