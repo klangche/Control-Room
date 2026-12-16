@@ -178,7 +178,8 @@ def is_v1(target, old):
 
 
 SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI", "Branch screenshots"]}\n',
-         ".controlroom/release-steps.json": '{"steps": []}\n'}
+         ".controlroom/release-steps.json": '{"steps": []}\n',
+         ".controlroom/version.json": '{"file": ""}\n'}
 
 
 def install(target, config, adopt=False):
@@ -224,8 +225,9 @@ def install(target, config, adopt=False):
     for rel, data in plan.items():
         dst = target / rel; dst.parent.mkdir(parents=True, exist_ok=True); dst.write_bytes(data)
     # Owner-edited starter files: written only when missing, never owned by the lock.
+    seeded = []
     for rel, data in SEEDS.items():
-        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8")
+        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8"); seeded.append(rel)
     # Files the old lock owned that are no longer installed (e.g. a deselected philosophy): delete if unchanged.
     stale = [rel for rel, h in old.items() if rel not in plan and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
     for rel in stale: (target / rel).unlink()
@@ -245,6 +247,9 @@ def install(target, config, adopt=False):
             if names: print(f"- {label} ({len(names)}): " + ", ".join(names))
         print("Release notes: the `changes/` fragments in the Controlroom checkout you updated from.")
     elif old_version: print(f"Already on {VERSION}: nothing changed in the installed files." if not (added or updated) else f"Same version {VERSION}; refreshed: " + ", ".join(added + updated))
+    if old_version and ".controlroom/version.json" in seeded:
+        print("Migration (3.28.0): pull requests no longer edit the version; the `version` workflow sets it after merge from `changes/` fragments (optional `Bump:` line). "
+              "Ask the owner which file holds the project's version (for example VERSION or package.json) and put its path in `.controlroom/version.json` as {\"file\": \"<path>\"}; empty keeps it off. Drop manual version bumps from open pull requests.")
     if legacy: print("Migrated from repo-starter: .repo-starter.lock renamed to .repo-starter.lock.migrated")
     if v1: print("Migrated from repo-starter v1: CLAUDE.md copy of the canon replaced.")
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
@@ -579,6 +584,97 @@ def release_stop_test():
         (t / "AGENTS.md").write_text("## Project\n\n- Release after features: 0\n"); assert release_check(t) == 0, "unset branch must not stop"
 
 
+SEMVER = re.compile(r"\d+\.\d+\.\d+")
+
+
+def version_file(target):
+    """Version file of a repository: `.controlroom/version.json` {"file": ...}, else MANIFEST.txt (Controlroom itself). None = automatic versioning is off."""
+    target = Path(target); cfg = target / ".controlroom/version.json"
+    if cfg.is_file():
+        name = json.loads(cfg.read_text(encoding="utf-8")).get("file", "")
+        return (target / name) if name else None
+    return target / "MANIFEST.txt" if (target / "MANIFEST.txt").is_file() else None
+
+
+def read_version(vf):
+    """The first semver on the first line that mentions 'version' (else line 1), or in a JSON "version" key."""
+    lines = vf.read_text(encoding="utf-8").splitlines()
+    for l in [l for l in lines if "version" in l.lower()] + lines[:1]:
+        m = SEMVER.search(l)
+        if m: return m.group(0)
+    raise SystemExit(f"No MAJOR.MINOR.PATCH version found in {vf}.")
+
+
+def fragment_bump(text):
+    """`Bump:` wins; else Breaking: yes = major, Type: Added = minor, anything else = patch."""
+    m = re.search(r"^Bump:\s*(major|minor|patch)\s*$", text, re.M | re.I)
+    if m: return m.group(1).lower()
+    if re.search(r"^Breaking:\s*yes\s*$", text, re.M | re.I): return "major"
+    return "minor" if re.search(r"^Type:\s*Added\s*$", text, re.M | re.I) else "patch"
+
+
+def version_bump(target, write=True):
+    """Zero-token versioning. New fragments since the commit that set the current version decide the bump (highest wins).
+    Writes the version file and prints the new version, or prints nothing when no fragment is new. Pull requests never edit the version."""
+    target = Path(target); vf = version_file(target)
+    if vf is None: print("Automatic versioning is off (no version file configured in .controlroom/version.json)."); return 0
+    git = lambda *a: subprocess.run(["git", "-C", str(target), *a], capture_output=True, text=True)
+    cur = read_version(vf); rel = vf.relative_to(target.resolve() if vf.is_absolute() else target).as_posix()
+    base = git("log", "-1", "--format=%H", f"-S{cur}", "--", rel).stdout.strip()
+    if not base: raise SystemExit(f"No commit found that set version {cur} in {rel}. Fetch the full history (fetch-depth: 0).")
+    names = git("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "changes/").stdout.split()
+    names = [n for n in names if n != "changes/README.md" and n.endswith(".md")]
+    if not names: print(f"No new change fragments since {cur}."); return 0
+    order = {"patch": 0, "minor": 1, "major": 2}
+    kind = max((fragment_bump(git("show", f"HEAD:{n}").stdout) for n in names), key=order.get)
+    a, b, c = map(int, cur.split("."))
+    new = {"major": f"{a + 1}.0.0", "minor": f"{a}.{b + 1}.0", "patch": f"{a}.{b}.{c + 1}"}[kind]
+    if write:
+        lines = vf.read_text(encoding="utf-8").splitlines(keepends=True)
+        i = next((i for i, l in enumerate(lines) if "version" in l.lower() and cur in l), 0)
+        lines[i] = lines[i].replace(cur, new, 1); vf.write_text("".join(lines), encoding="utf-8")
+    print(f"{new}\n{kind} bump from {cur}: " + ", ".join(names), file=sys.stderr); print(new); return 0
+
+
+def version_check(base, root=None):
+    """0 = the pull request leaves the version alone (the workflow sets it after merge)."""
+    root = Path(root or ROOT); vf = version_file(root)
+    if vf is None: return 0
+    rel = vf.relative_to(root).as_posix()
+    old = subprocess.run(["git", "-C", str(root), "show", f"{base}:{rel}"], capture_output=True, text=True)
+    if old.returncode: print("Version check skipped: no version file on the base branch."); return 0
+    tmp = Path(tempfile.mkdtemp()) / "v"; tmp.write_text(old.stdout, encoding="utf-8")
+    if read_version(tmp) == read_version(vf): print("Version check passed."); return 0
+    print(f"VERSION CHECK FAILED: this pull request edits the version in {rel}. Remove that change and add a changes/ fragment (optional line `Bump: major|minor|patch`); the version is set automatically after merge.")
+    return 1
+
+
+def version_bump_test():
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        g("init", "-q", "-b", "main"); (t / "MANIFEST.txt").write_text("# version 1.2.3\nfile\n"); (t / "changes").mkdir(); (t / "changes/README.md").write_text("x")
+        g("add", "."); g("commit", "-qm", "base")
+        def run(write=False):
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out:
+                version_bump(t, write)
+            return out.getvalue().strip()
+        assert run() == "" or "No new" in run(), "no fragment: no bump"
+        assert fragment_bump("Bump: patch\nType: Added\n") == "patch" and fragment_bump("Type: Added\n") == "minor"
+        assert fragment_bump("Type: Fixed\nBreaking: yes\n") == "major" and fragment_bump("Type: Fixed\n") == "patch"
+        for n, text, want in [("a", "Type: Fixed\n", "1.2.4"), ("b", "Type: Added\n", "1.3.0"), ("c", "Type: Fixed\nBreaking: yes\n", "2.0.0")]:
+            (t / f"changes/{n}.md").write_text(text); g("add", "."); g("commit", "-qm", n)
+            assert run().splitlines()[-1] == want, f"bump after {n} should be {want}"
+        assert read_version(t / "MANIFEST.txt") == "1.2.3", "dry run must not write"
+        run(True); assert read_version(t / "MANIFEST.txt") == "2.0.0"; g("add", "."); g("commit", "-qm", "Version 2.0.0")
+        assert "No new" in run(), "released fragments must not count again"
+        (t / "changes/e.md").write_text("Type: Fixed\nBump: minor\n"); g("add", "."); g("commit", "-qm", "e")
+        assert run().splitlines()[-1] == "2.1.0", "Bump: line wins"
+        (t / "MANIFEST.txt").write_text("# version 9.9.9\nfile\n")
+        assert version_check("HEAD", t) == 1, "a pull request must not edit the version"
+        g("checkout", "--", "."); assert version_check("HEAD", t) == 0
+
+
 def english_only_check():
     """Fail if any tracked text file contains Swedish letters or common Swedish words."""
     letters = re.compile("[\u00e5\u00e4\u00f6\u00c5\u00c4\u00d6]")
@@ -765,6 +861,7 @@ def self_test():
         assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
         (t / "AGENTS.md").write_text(old, encoding="utf-8")
         release_stop_test()
+        version_bump_test()
         assert owner_steps_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
@@ -805,6 +902,8 @@ def main():
     p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
     p = sub.add_parser("readme-check", help="fail when rules/features changed without a README.md update"); p.add_argument("base", nargs="?", default="origin/main")
+    p = sub.add_parser("version-bump", help="compute and write the next version from new changes/ fragments (used by the version workflow)"); p.add_argument("target", nargs="?", default="."); p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("version-check", help="fail when a pull request edits the version itself"); p.add_argument("base", nargs="?", default="origin/main")
     sub.add_parser("self-test")
     sub.add_parser("version")
     a = ap.parse_args()
@@ -826,6 +925,8 @@ def main():
         t = Path(a.target); r = owner_steps_issue(t, project_section((t / "AGENTS.md").read_text(encoding="utf-8")) or "")
         print(f"{r[0]}\n{r[1]}" if r else "Every step that can be checked is done (or there is no GitHub remote or API access)."); raise SystemExit(0 if not r else 4)
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
+    elif a.cmd == "version-bump": raise SystemExit(version_bump(a.target, not a.dry_run))
+    elif a.cmd == "version-check": raise SystemExit(version_check(a.base))
     elif a.cmd == "readme-check": raise SystemExit(readme_check(a.base))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
     elif a.cmd == "check-update":

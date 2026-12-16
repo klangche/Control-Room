@@ -28,3 +28,5 @@ jobs:
       - run: python design/palette.py check
       - if: github.event_name == 'pull_request'
         run: python scripts/controlroom.py readme-check "origin/${{ github.base_ref }}"
+      - if: github.event_name == 'pull_request'
+        run: python scripts/controlroom.py version-check "origin/${{ github.base_ref }}"

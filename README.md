@@ -33,7 +33,7 @@ python scripts/controlroom.py uninstall TARGET
 
 - **Philosophies.** Repo-Starter and Controlroom Core are always installed. Engineering, Work, Personal, Writing and Research are optional and chosen at install time.
 - **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost.
-- **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a version bump, a `changes/` fragment, a statement of what was and was not tested, and the merge order when several are open.
+- **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a `changes/` fragment (the version is set automatically after merge, never edited by hand), a statement of what was and was not tested, and the merge order when several are open.
 - **Test before merge.** CI uploads build artifacts and, for graphical changes, screenshots, linked at the top of the pull request.
 - **Design layer.** Optional rules for trying a new look on a `design` branch as a separate UI layer, with fixed status colors (`palette.py generate --status fixed`).
 - **Screenshots for any project.** `.controlroom/screenshots.json` sets one `type`: `app` (each target's command on its own OS writes a PNG to `$OUT`), `web` (build, start, Playwright), `url` (Playwright against a preview URL), `cli` (terminal output as text), `none` (no visual output) or `custom` (the repo keeps its own flow). Pushes to the integration and release branch store baselines on a `screenshots` branch; one comment per pull request, updated in place, shows the shots next to the baseline. Fork pull requests are skipped, closed ones are removed, the branch keeps at most 30 pull request folders and 100 commits, and `only_if_changed` skips docs-only changes. Needs Actions write permission. Without the file nothing runs.
@@ -53,7 +53,7 @@ templates/         Text used to generate the installed AGENTS.md
 .claude/           Skills and subagent installed into targets
 .github/           Workflows installed into targets, and Controlroom's own CI
 scripts/           controlroom.py, the reference implementation
-MANIFEST.txt       Files installed into a target; line 1 is the version
+MANIFEST.txt       Files installed into a target; line 1 is the version (set by the version workflow)
 changes/           One change fragment per pull request
 ```
 
@@ -67,6 +67,10 @@ Pull requests target `main` and follow `AGENTS.md`. Before handing over, run:
 python scripts/controlroom.py self-test
 python scripts/controlroom.py parity <repo-starter checkout>
 ```
+
+### Versions
+
+Pull requests never edit the version, so parallel pull requests cannot conflict on it. Each adds a `changes/` fragment with an optional `Bump: major|minor|patch` line. After merge the `version` workflow (no AI) writes the next version, commits `Version X.Y.Z` and tags `vX.Y.Z`; where the branch is protected it opens that commit as a pull request. `python scripts/controlroom.py version-check <base>` (CI) fails a pull request that edits the version. Rollback: revert the version commit and delete the tag. Installed repositories name their version file in `.controlroom/version.json`; `update controlroom` adds it and the workflow.
 
 ### Keeping this README current
 
