@@ -90,7 +90,7 @@ The README must describe the current rules and features. CI enforces it:
 
 ## Credits
 
-GitHub projects and tips are credited by repository. Anything else, such as ideas from videos, courses or articles, is the owner's own and is credited to no outside source.
+GitHub projects and tips are credited by repository. The rest is the owner's own knowledge and philosophies and is credited to no outside source.
 
 - Andrej Karpathy-style agent guidelines: https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md
 - Superpowers by Jesse Vincent (MIT): https://github.com/obra/superpowers
