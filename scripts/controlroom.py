@@ -51,7 +51,7 @@ def adopt_branches(project, adopt):
 
 
 def release_check(target):
-    """0 = feature may start, 3 = release stop. Counts 'Type: Added' fragments on integration but not on release."""
+    """0 = feature may start, 3 = release stop. Counts 'Type: Added' fragments in integration's tree missing from release's tree (right after any release style, merge, squash or rebase; fragments are never deleted)."""
     target = Path(target); agents = target / "AGENTS.md"
     proj = project_section(agents.read_text(encoding="utf-8")) if agents.exists() else None
     integ, rel = setting(proj, "Integration branch", "main"), setting(proj, "Release branch", "main")
@@ -59,7 +59,7 @@ def release_check(target):
     if integ == rel or limit == 0: print("Release stop off."); return 0
     git = lambda *a: subprocess.run(["git", "-C", str(target), *a], capture_output=True, text=True)
     if git("rev-parse", "--git-dir").returncode: print("Not a git repository: count the unreleased `Type: Added` fragments by hand."); return 0
-    names = git("diff", "--name-only", "--diff-filter=A", f"{rel}...{integ}", "--", "changes/")
+    names = git("diff", "--name-only", "--diff-filter=A", rel, integ, "--", "changes/")
     if names.returncode: raise SystemExit(f"git could not compare {rel} and {integ}: {names.stderr.strip()}")
     count = sum(bool(re.search(r"^Type:\s*Added\s*$", git("show", f"{integ}:{n}").stdout, re.M))
                 for n in names.stdout.split() if n != "changes/README.md")
@@ -358,6 +358,10 @@ def release_stop_test():
         for i, kind in enumerate(["Added", "Fixed", "Added"]):
             (t / f"changes/{i}-x.md").write_text(f"Type: {kind}\nSummary: s\nBreaking: no\n"); g("add", "."); g("commit", "-qm", str(i))
             assert release_check(t) == (3 if i == 2 else 0), f"release stop wrong after {kind}"
+        g("checkout", "-q", "main"); g("checkout", "dev", "--", "changes"); g("commit", "-qm", "squash release"); g("checkout", "-q", "dev")
+        assert release_check(t) == 0, "released fragments must not count after a squash or rebase release"
+        (t / "changes/9-y.md").write_text("Type: Added\nSummary: s\nBreaking: no\n"); g("add", "."); g("commit", "-qm", "9")
+        assert release_check(t) == 0, "one new Added is below the limit"
         (t / "AGENTS.md").write_text("## Project\n\n- Release after features: 0\n"); assert release_check(t) == 0, "unset branch must not stop"
 
 
