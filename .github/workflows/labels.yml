@@ -28,4 +28,6 @@ jobs:
           release|0e8a16|dev to main release
           breaking|b60205|Breaking change (! in title)
           blocked|000000|Waiting on another issue
+          follow-up|fbca04|Merged change that needs a rules, memory or docs update
+          post-merge|c5def5|Rolling issue collecting follow-ups
           EOF
