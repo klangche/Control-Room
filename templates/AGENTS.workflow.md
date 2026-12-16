@@ -30,9 +30,16 @@
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
-- The agent does the work (default branch = integration branch, protection on
-  integration and release branch requiring CI); the owner only approves. If impossible, guide and
-  verify through the API.
+- The agent does the work (default branch = release branch, all pull requests
+  target the integration branch, protection on integration and release branch
+  requiring CI); the owner only approves. If impossible, guide and verify
+  through the API.
+- Setup step 3 above is amended: create the integration branch if it is
+  missing, but the default branch stays the release branch (`main`). The
+  default branch is what visitors, clones and the README reach; the
+  integration branch is where work and betas happen.
+- GitHub closes "Closes #N" issues only on a merge to the default branch. The
+  `close-issues` workflow closes them on a merge to the integration branch.
 
 # Release stop
 

@@ -12,6 +12,7 @@ GEMINI.md
 .github/copilot-instructions.md
 .github/pull_request_template.md
 .github/ISSUE_TEMPLATE/plan.yml
+.github/workflows/close-issues.yml
 .github/workflows/labels.yml
 .github/workflows/pr-screenshots.yml
 .github/workflows/post-merge.yml
