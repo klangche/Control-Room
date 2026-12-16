@@ -19,6 +19,15 @@ Do not install, copy, overwrite, migrate, or modify repository files until the u
 
 If the host supports buttons, checkboxes, quick replies, or another native selection UI, use it. Do not require a web page or separate GUI. If no selection UI exists, ask in normal chat or terminal input.
 
+Then ask one more question, once:
+
+> May a small line near the bottom of `README.md` say this project uses Controlroom (with a link)?
+>
+> - Yes (recommended)
+> - No
+
+No is completely fine. Save the answer as `credit_line` (`true` or `false`) in `.controlroom/config.json`. If the key is present, never ask again, on update either. Only on yes, add `<!-- controlroom-credit -->` and `Built with [Controlroom](https://github.com/klangche/Controlroom).` on the next line at the end of `README.md`, if it is not there yet. Never create a README for it. Without git or a README, put the same line in the equivalent top-level doc, or skip it. Uninstall removes the line.
+
 ## Rules
 
 1. Repo-Starter is mandatory and cannot be deselected.

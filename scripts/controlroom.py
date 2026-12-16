@@ -100,8 +100,36 @@ def choose():
         try: chosen = [PHILOSOPHIES[int(x.strip()) - 1] for x in raw.split(",")]
         except (ValueError, IndexError): raise SystemExit("Invalid selection")
         chosen = list(dict.fromkeys(chosen)); profile = "custom"
-    return {"schema_version": 1, "profile": profile, "philosophies": chosen, "language": "en",
-            "workflow": {"development_branch": "dev", "release_branch": "main", "require_independent_review": True}}
+    cfg = {"schema_version": 1, "profile": profile, "philosophies": chosen, "language": "en",
+           "workflow": {"development_branch": "dev", "release_branch": "main", "require_independent_review": True}}
+    credit = ask_credit()
+    if credit is not None: cfg["credit_line"] = credit
+    return cfg
+
+
+CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+
+
+def ask_credit():
+    """Ask once whether a one-line credit may go in README.md. True/False, or None when unanswered (no terminal)."""
+    print("May a small line near the bottom of README.md say this project uses Controlroom? Recommended: yes. No is fine and is remembered.")
+    raw = ask("Add the credit line? [Y/n] ").strip().lower()
+    return None if not raw else raw in ("y", "yes")
+
+
+def apply_credit(target, config):
+    """Add the credit line to README.md only when the owner said yes. Never creates a README."""
+    readme = Path(target) / "README.md"
+    if config.get("credit_line") is True and readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        if "<!-- controlroom-credit -->" not in text: readme.write_text(text.rstrip("\n") + "\n\n" + CREDIT, encoding="utf-8")
+
+
+def remove_credit(target):
+    readme = Path(target) / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        if CREDIT in text: readme.write_text(text.replace("\n" + CREDIT, "").replace(CREDIT, ""), encoding="utf-8")
 
 
 def generate_agents(config, project=None):
@@ -208,6 +236,7 @@ def install(target, config, adopt=False):
     lp = target / ".controlroom.lock"; old_version = json.loads(lp.read_text(encoding="utf-8")).get("version") if lp.exists() else None
     added = [r for r in lock["files"] if r not in old]; updated = [r for r, h in lock["files"].items() if r in old and old[r] != h]
     (target / ".controlroom.lock").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    apply_credit(target, config)
     if legacy: (target / ".repo-starter.lock").rename(target / ".repo-starter.lock.migrated")
     print(f"Controlroom {VERSION}: installed {len(plan)} files. Philosophies: {', '.join(config['philosophies']) or 'core only'}")
     if old_version and old_version != VERSION:
@@ -272,6 +301,7 @@ def uninstall(target, keep_agents=None):
         if sha(p) != expected or (rel == "AGENTS.md" and keep_agents): kept.append(rel); continue
         p.unlink(); removed.append(rel)
     folders = prune(target, removed)
+    remove_credit(target)
     lp.unlink()
     print(f"Removed {len(removed)} unchanged files. Kept {len(kept)} files. Removed {len(folders)} empty folders.")
     if kept: print("Kept (changed or declined):\n- " + "\n- ".join(kept))
@@ -517,6 +547,14 @@ def self_test():
         assert not (t / ".controlroom/philosophies/work").exists(), "deselected philosophy left behind"
         (t / ".controlroom/core/00-language.md").write_bytes((ROOT / "core/00-language.md").read_bytes())
         sys.stdin = open("/dev/null") if Path("/dev/null").exists() else sys.stdin
+        (t / "README.md").write_text("# Demo\n", encoding="utf-8")
+        install(t, dict(cfg, credit_line=False)); assert "Controlroom" not in (t / "README.md").read_text(encoding="utf-8"), "credit added after no"
+        install(t, dict(cfg, credit_line=True)); install(t, dict(cfg, credit_line=True))
+        assert (t / "README.md").read_text(encoding="utf-8").count("controlroom-credit") == 1, "credit line missing or duplicated"
+        uninstall(t, keep_agents=True)
+        assert (t / "README.md").read_text(encoding="utf-8") == "# Demo\n", "credit line not removed on uninstall"
+        (t / ".controlroom.lock").write_text("{}", encoding="utf-8")
+        install(t, cfg)
         uninstall(t)
         assert (t / "AGENTS.md").exists(), "no terminal must mean keep AGENTS.md"
         (t / ".controlroom.lock").write_text("{}", encoding="utf-8")
@@ -552,6 +590,7 @@ def main():
             cfg = load_config(a.config)
         elif a.cmd == "update" and (Path(a.target) / ".controlroom/config.json").exists():
             cfg = load_config(Path(a.target) / ".controlroom/config.json"); print("Keeping the existing Controlroom philosophy selection.")
+            if "credit_line" not in cfg and (credit := ask_credit()) is not None: cfg["credit_line"] = credit
         else: cfg = choose()
         install(a.target, cfg, a.adopt_branches)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
