@@ -164,7 +164,7 @@
   available`. It flags minor and major versions and changed rules or
   philosophy text, and ignores other patch releases. Without git, compare the
   installed version with the latest once per release.
-- Never update on your own. When the owner says `update controlroom`, run the
+- Never update on your own. When the owner says `update controlroom` (also `update control room`, `update Control-Room`, `update ControlRoom`: ignore case, spaces and hyphens), run the
   update and close the issue in that pull request.
 
 # Commit credit
