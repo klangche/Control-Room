@@ -150,18 +150,22 @@
 
 # Commit credit
 
-- The owner orchestrates the work, so the owner gets the contributor credit.
-  `## Project` has `Owner: Name <id+login@users.noreply.github.com>`. Commits
-  the agent writes use it as the git author (`git commit --author "<Owner>"`);
+- Credit goes to whoever actually orchestrates the work: the person who asked
+  for it and drives it in this session. That person is the git author of the
+  agent's commits (`git commit --author "Name <id+login@users.noreply.github.com>"`);
   the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
-- GitHub counts a commit for the owner when their email or noreply address is
-  the author or in a `Co-authored-by` line. Use the noreply address, never a
-  private email, unless the owner says otherwise.
-- No `Owner:` set: ask the owner once for the noreply address
-  (`<id>+<login>@users.noreply.github.com`, id from `gh api user --jq .id`),
-  then record it in `## Project` only after they approve.
-- Without git: each version's changelog line names the owner as author and
-  the AI as co-author.
+  Never credit someone who did not request or drive the work.
+- Take the orchestrator from the session (the requester's login, shown in the
+  session context or `gh api user`). `Owner:` in `## Project` is only the
+  fallback when the session names no one.
+- GitHub counts a commit for a person when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address
+  (`<id>+<login>@users.noreply.github.com`), never a private email, unless
+  they say otherwise.
+- Do not rewrite history to change credit on existing commits; apply the rule
+  to new commits only.
+- Without git: each version's changelog line names the orchestrator as author
+  and the AI as co-author.
 
 # Code
 

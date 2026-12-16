@@ -44,7 +44,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - Steps only a person can do after a release are listed in `.controlroom/release-steps.json`. Merging the release opens one issue with a direct link for each.
 - Head branches are deleted automatically after merge (repository setting, listed with a direct link in the owner steps issue). Never delete `main`, `dev` or the release branch.
 - Data formats that others read (database, config, export) have a version `MAJOR.MINOR`: an addition old readers can ignore is a minor version; a removal, rename or change of meaning is a new major in a new folder, with a migration. See `templates/AGENTS.workflow.md`.
-- Commit credit: the owner (`Owner:` in `## Project`) is the commit author and the AI is a `Co-authored-by` trailer, so the orchestrator gets contributor credit. Without git, the changelog line names both. See `templates/AGENTS.workflow.md`.
+- Commit credit: whoever orchestrates the work (the requester driving the session) is the commit author and the AI is a `Co-authored-by` trailer; `Owner:` in `## Project` is only the fallback. History is never rewritten. Without git, the changelog line names both. See `templates/AGENTS.workflow.md`.
 - Discuss with the owner before changing these rules.
 - Required settings: default branch `main` (the release branch; pull requests still target `dev`); protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
 
