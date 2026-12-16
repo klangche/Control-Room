@@ -148,6 +148,21 @@
 - Never update on your own. When the owner says `update controlroom`, run the
   update and close the issue in that pull request.
 
+# Commit credit
+
+- The owner orchestrates the work, so the owner gets the contributor credit.
+  `## Project` has `Owner: Name <id+login@users.noreply.github.com>`. Commits
+  the agent writes use it as the git author (`git commit --author "<Owner>"`);
+  the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
+- GitHub counts a commit for the owner when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address, never a
+  private email, unless the owner says otherwise.
+- No `Owner:` set: ask the owner once for the noreply address
+  (`<id>+<login>@users.noreply.github.com`, id from `gh api user --jq .id`),
+  then record it in `## Project` only after they approve.
+- Without git: each version's changelog line names the owner as author and
+  the AI as co-author.
+
 # Code
 
 - A data format that other code or people read (database, config, export)

@@ -7,6 +7,7 @@ is the release stop (0 = off, ignored when both branches are equal).
 - Integration branch: dev
 - Release branch: main
 - Release after features: 5
+- Owner: TODO (Name <id+login@users.noreply.github.com>)
 - Goal: TODO
 - Users: TODO
 - Platforms: TODO
