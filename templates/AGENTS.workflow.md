@@ -27,6 +27,10 @@
   `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
   edited by the owner; `## Project` stays untouched). Merging the release
   opens one issue with a direct link for each (`release-steps`).
+- Head branches are deleted automatically after merge: a repository setting
+  (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
+  delete head branches"). The owner steps issue lists it as a checkbox with
+  this link. Never delete `main`, `dev` or the release branch.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
   (or a preview link). The pull request body starts with a `Test here`
