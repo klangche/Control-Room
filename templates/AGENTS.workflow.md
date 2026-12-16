@@ -105,3 +105,13 @@
   records what was decided, it does not invent rules.
 - The follow-up never triggers another follow-up.
 
+# Update check
+
+- The `update-check` workflow uses no AI and no tokens. Weekly, and when a
+  release pull request opens, it compares the installed Controlroom with
+  Controlroom `main` and keeps one rolling issue `Controlroom update
+  available`. It flags minor and major versions and changed rules or
+  philosophy text, and ignores other patch releases. Without git, compare the
+  installed version with the latest once per release.
+- Never update on your own. When the owner says `update controlroom`, run the
+  update and close the issue in that pull request.
