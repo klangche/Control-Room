@@ -1,7 +1,7 @@
 ## Test here
 Link to the CI artifacts or preview, or why none exists and how to test. Update when CI finishes.
 
-Screenshots (graphical changes): link, or why none.
+Screenshots (graphical changes, only where the source has a UI per `type` in `.controlroom/screenshots.json`): link, or why none.
 
 Closes #
 

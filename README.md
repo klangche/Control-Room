@@ -35,6 +35,7 @@ python scripts/controlroom.py uninstall TARGET
 - **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost.
 - **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a version bump, a `changes/` fragment, a statement of what was and was not tested, and the merge order when several are open.
 - **Test before merge.** CI uploads build artifacts and, for graphical changes, screenshots, linked at the top of the pull request.
+- **Design layer.** Optional rules for trying a new look on a `design` branch as a separate UI layer, with fixed status colors (`palette.py generate --status fixed`).
 - **Focus mode.** At most one or two tasks in progress; new ideas go to an idea bank and are reviewed at release.
 - **Skills and review.** Portable skills for planning, TDD, debugging, review, handoff, design and document conversion, plus an independent `code-reviewer` subagent.
 - **Safe lifecycle.** Install, update and uninstall are tracked by a sha256 lock file and never delete or overwrite files the owner edited.
