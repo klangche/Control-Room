@@ -1,4 +1,4 @@
-# version 3.13.0
+# version 3.14.0
 # Controlroom - files installed into a target repository and owned by
 # Controlroom. Line 1 is the version (SemVer; major = an update may need
 # owner action). Successor of repo-starter 2.1.0: every repo-starter
@@ -12,6 +12,7 @@ GEMINI.md
 .github/copilot-instructions.md
 .github/pull_request_template.md
 .github/ISSUE_TEMPLATE/plan.yml
+.github/workflows/close-issues.yml
 .github/workflows/labels.yml
 .github/workflows/pr-screenshots.yml
 .github/workflows/post-merge.yml
