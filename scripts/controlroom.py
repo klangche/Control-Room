@@ -250,32 +250,143 @@ def install(target, config, adopt=False):
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
-    mig = default_branch_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
-    if mig: print(f"Owner action needed. Open an issue (label documentation) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
+    mig = owner_steps_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
+    if mig: print(f"Owner action needed. Open an issue (label documentation, a click-by-click guide in English) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
 
 
-def default_branch_issue(target, project):
-    """Owner steps for 'main is the default branch'. Needed when Release differs from Integration and the repo's
-    default branch is the integration branch. Prints the issue (title + body with direct links) for the agent to open."""
-    integration = setting(project, "Integration branch", ""); release = setting(project, "Release branch", "main")
-    if not integration or integration == release: return None
+STEP_NOTE = {"open": "open", "done": "done, checked", "unknown": "could not be checked"}
+
+
+def gh_api(path):
+    """Read-only GitHub API call through gh. Returns parsed JSON, or None when it cannot be read."""
     try:
-        url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, ValueError): return None
+
+
+def ruleset_missing(rs, branches, checks):
+    """What a ruleset still lacks to protect `branches` as the guide describes. Empty list = complete."""
+    miss = []
+    if rs.get("enforcement") != "active": miss.append("Enforcement status is not Active")
+    inc = (rs.get("conditions") or {}).get("ref_name", {}).get("include", [])
+    for b in branches:
+        if not any(i in ("~ALL", f"refs/heads/{b}") or (b == "~DEFAULT_BRANCH") for i in inc): miss.append(f"target `{b}` is not listed")
+    rules = {r.get("type"): r for r in rs.get("rules", [])}
+    for t, label in (("deletion", "Restrict deletions"), ("non_fast_forward", "Block force pushes"), ("pull_request", "Require a pull request before merging"), ("required_status_checks", "Require status checks to pass")):
+        if t not in rules: miss.append(f"`{label}` is not ticked")
+    have = {c.get("context") for c in (rules.get("required_status_checks", {}).get("parameters") or {}).get("required_status_checks", [])}
+    for c in checks:
+        if c not in have: miss.append(f"check `{c}` is not listed")
+    if not any(b.get("actor_type") == "RepositoryRole" and b.get("actor_id") == 5 and b.get("bypass_mode") == "always" for b in rs.get("bypass_actors", [])):
+        miss.append("Repository admin is not on the bypass list (Always allow)")
+    return miss
+
+
+def required_checks(repo, branches, target, api):
+    """Check names, read from the repo itself: existing branch protection and rulesets first, else the installed workflows' job names."""
+    names = []
+    for b in branches:
+        p = api(f"repos/{repo}/branches/{b}/protection")
+        names += ((p or {}).get("required_status_checks") or {}).get("contexts", [])
+    for rs in api(f"repos/{repo}/rulesets") or []:
+        d = api(f"repos/{repo}/rulesets/{rs.get('id')}") or {}
+        for r in d.get("rules", []):
+            names += [c.get("context") for c in (r.get("parameters") or {}).get("required_status_checks", [])]
+    if not names:
+        for wf in ("ci", "merge-order", "pr-target"):
+            f = target / ".github/workflows" / f"{wf}.yml"
+            if f.exists():
+                m = re.search(r"^jobs:\s*\n\s{2}([\w-]+):", f.read_text(encoding="utf-8"), re.M)
+                if m: names.append(m.group(1))
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def owner_steps_issue(target, project, api=gh_api, repo=None):
+    """Owner steps as a click-by-click guide. Each step's state comes from the GitHub API (done, checked / open /
+    could not be checked). Returns (title, body) for the agent to open, or None when there is nothing to do or no remote."""
+    release = setting(project, "Release branch", "main"); integration = setting(project, "Integration branch", "") or release
+    if repo is None:
+        try:
+            url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        except OSError: return None
         m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
         if not m: return None
         repo = m.group(1)
-        default = subprocess.run(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], capture_output=True, text=True).stdout.strip()
-    except OSError: return None
-    if default != integration: return None
-    base = f"https://github.com/{repo}/settings"
-    return ("Make main the default branch", f"""`{release}` is what visitors and clones reach; `{integration}` is where work happens. Only the owner can do these steps (labels: documentation).
-
-- [ ] Make `{release}` the default branch: {base}/branches (Default branch, switch icon, choose `{release}`).
-- [ ] Protect `{release}` and `{integration}` and require the CI checks: {base}/rules
-- [ ] Check that Actions can create issues and comments: {base}/actions (Workflow permissions: read and write).
-- [ ] Re-point open pull requests that target `{release}`: each pull request page, Edit, base `{integration}`.
-""")
+    info = api(f"repos/{repo}")
+    if not info: return None
+    base = f"https://github.com/{repo}/settings"; branches = list(dict.fromkeys([release, integration]))
+    checks = required_checks(repo, branches, Path(target), api); steps = []
+    # 1. Default branch
+    if integration != release:
+        st = "done" if info.get("default_branch") == release else "open"
+        steps.append(("Make `%s` the default branch" % release, st, f"""1. Open {base}/branches
+2. Under **Default branch** click the switch icon (two arrows) next to `{info.get('default_branch')}`.
+3. In the list pick `{release}`, then click **Update**.
+4. Click **I understand, update the default branch.** in the confirmation box.
+Result: the **Default branch** section shows `{release}`."""))
+    # 2. Ruleset
+    name = "protect-" + "-".join(branches)
+    sets = [api(f"repos/{repo}/rulesets/{r.get('id')}") for r in (api(f"repos/{repo}/rulesets") or [])]
+    sets = [s for s in sets if s]; best = None
+    if api(f"repos/{repo}/rulesets") is None: st = "unknown"
+    elif any(not ruleset_missing(s, branches, checks) for s in sets): st = "done"
+    else:
+        st = "open"; named = [s for s in sets if s.get("name") == name]
+        best = ruleset_missing(named[0], branches, checks) if named else None
+    pat = "".join(f"""   - Click **Add target**, then **Include by pattern**. Type `{b}` and click **Add Inclusion pattern**.\n""" for b in branches)
+    chk = "\n".join(f"   - Click **Add checks**, type `{c}`, pick it from the list." for c in checks) or "   - Click **Add checks** and pick each check shown for a pull request."
+    note = f"\nStill missing in the existing ruleset: " + "; ".join(best) + "." if best else ""
+    steps.append((f"Protect {' and '.join('`%s`' % b for b in branches)} (one ruleset)", st, f"""1. Open {base}/rules
+2. Click **New ruleset**, then **New branch ruleset**.
+3. In **Ruleset Name** type `{name}`.
+4. Set **Enforcement status** to **Active**.
+5. Under **Bypass list** click **Add bypass**, tick **Repository admin** (role), set **Bypass mode** to **Always allow**, and click **Add selected**. (This lets the owner merge when a check is stuck.)
+6. Under **Target branches**:
+{pat}   All of {', '.join('`%s`' % b for b in branches)} must now be listed.
+7. Under **Rules** tick exactly these, nothing else:
+   - **Restrict deletions**
+   - **Block force pushes**
+   - **Require a pull request before merging** (leave its sub-options at their defaults; set **Required approvals** to `0` if the owner works alone)
+   - **Require status checks to pass**
+8. Inside **Require status checks to pass**:
+{chk}
+   - {len(checks)} check(s) must be listed. Leave **Require branches to be up to date before merging** unticked (ticked, every pull request must be rebased after every merge).
+   - Tick **Do not require status checks on creation** (so new branches can be created).
+9. Do **not** tick: **Restrict creations**, **Restrict updates**, **Require linear history** (releases are merged with a merge commit, so linear history would block them), **Require signed commits**, **Require deployments to succeed**, **Require code scanning results**, **Automatically request Copilot code review**.
+10. Scroll to the bottom and click **Create** (or **Save changes** when editing).
+Result: the ruleset list shows `{name}`, status **Active**, applies to {len(branches)} branch(es).
+If a ruleset with this name already exists: open it and check each point above instead of creating a new one. Add what is missing.{note}"""))
+    # 3. Delete head branches
+    st = "unknown" if "delete_branch_on_merge" not in info else "done" if info["delete_branch_on_merge"] else "open"
+    steps.append(("Delete head branches after merge", st, f"""1. Open {base}
+2. Scroll to the section **Pull Requests**.
+3. Tick **Automatically delete head branches**. (It saves by itself.)
+Result: the box stays ticked after you reload the page."""))
+    # 4. Actions can write (the API does not show it to this token)
+    steps.append(("Let Actions write", "unknown", f"""1. Open {base}/actions
+2. Scroll to **Workflow permissions**.
+3. Select **Read and write permissions**.
+4. Click **Save** under that section.
+Result: after reload, **Read and write permissions** is still selected."""))
+    # 5. Open pull requests with the wrong base
+    if integration != release:
+        prs = api(f"repos/{repo}/pulls?state=open&base={release}&per_page=100")
+        wrong = [p for p in prs or [] if p.get("head", {}).get("ref") != integration and not p.get("head", {}).get("ref", "").startswith("hotfix/")]
+        st = "unknown" if prs is None else "open" if wrong else "done"
+        which = ", ".join(f"#{p['number']}" for p in wrong) or "each pull request that targets `%s`" % release
+        steps.append((f"Re-point open pull requests to `{integration}`", st, f"""1. Open each pull request: {which}.
+2. Click **Edit** next to the title.
+3. Open the **base** drop-down (it shows `{release}`) and pick `{integration}`.
+4. Click **Change base** in the confirmation box.
+Result: the pull request header reads `into {integration}`."""))
+    if all(s[1] == "done" for s in steps): return None
+    out = [f"Only the owner can do these steps (label: documentation). Each state was read through the GitHub API when this issue was opened: **done, checked**, **open**, or **could not be checked**. Skip steps marked done, checked.\n"]
+    for i, (what, st, body) in enumerate(steps, 1): out.append(f"## {i}. {what} ({STEP_NOTE[st]})\n{body}\n")
+    todo = [str(i) for i, s in enumerate(steps, 1) if s[1] != "done"]
+    out.append(f"Done when steps {', '.join(todo)} show the Result described, and the agent's API check reports every step it can check as done.")
+    return ("Controlroom owner steps", "\n".join(out) + "\n")
 
 
 def prune(target, removed):
@@ -588,7 +699,35 @@ def screenshots_selftest():
         assert int(n) < 100, f"history cap broken: {n} commits"
 
 
+def owner_steps_test():
+    proj = "## Project\n- Integration branch: dev\n- Release branch: main\n"
+    rs = {"id": 1, "name": "protect-main-dev", "enforcement": "active", "conditions": {"ref_name": {"include": ["refs/heads/main", "refs/heads/dev"]}},
+          "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}],
+          "rules": [{"type": t} for t in ("deletion", "non_fast_forward", "pull_request")] +
+                   [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "build"}, {"context": "guard"}]}}]}
+    def fake(info, ruleset, prs=()):
+        def api(path):
+            if path == "repos/o/r": return info
+            if path == "repos/o/r/rulesets": return [{"id": 1}] if ruleset else []
+            if path == "repos/o/r/rulesets/1": return ruleset
+            if path.startswith("repos/o/r/pulls"): return list(prs)
+            return None
+        return api
+    todo = owner_steps_issue(Path("."), proj, fake({"default_branch": "dev", "delete_branch_on_merge": False}, None), "o/r")[1]
+    assert "## 1. Make `main` the default branch (open)" in todo and "**New ruleset**" in todo and "`protect-main-dev`" in todo, "guide steps missing"
+    assert "## 4. Let Actions write (could not be checked)" in todo and "\nDone when steps 1, 2, 3, 4" in todo, "state or end line wrong"
+    assert "Automatically delete head branches" in todo
+    full = owner_steps_issue(Path("."), proj, fake({"default_branch": "main", "delete_branch_on_merge": True}, rs), "o/r")[1]
+    assert "(done, checked)" in full.split("## 2.")[1].split("##")[0] and "## 1. Make `main` the default branch (done, checked)" in full, "done state not detected"
+    assert "Done when steps 4 show" in full, "only the unchecked step should remain"
+    part = dict(rs, conditions={"ref_name": {"include": ["refs/heads/main"]}})
+    gap = owner_steps_issue(Path("."), proj, fake({"default_branch": "main", "delete_branch_on_merge": True}, part), "o/r")[1]
+    assert "target `dev` is not listed" in gap, "missing second target not reported"
+    assert owner_steps_issue(Path("."), proj, lambda p: None, "o/r") is None, "no API access must mean no issue"
+
+
 def self_test():
+    owner_steps_test()
     english_only_check()
     screenshots_selftest()
     readme_selftest()
@@ -626,7 +765,7 @@ def self_test():
         assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
         (t / "AGENTS.md").write_text(old, encoding="utf-8")
         release_stop_test()
-        assert default_branch_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
+        assert owner_steps_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
         assert (t / ".controlroom/core/00-language.md").read_text() == "owner edit\n", "edited .controlroom file overwritten"
