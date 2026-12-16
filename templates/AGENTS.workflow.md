@@ -116,6 +116,9 @@
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+- When `update` prints "Owner action needed" (the default branch is still the
+  integration branch while the release branch differs), open that issue as
+  printed, with its direct links, and link it in the update pull request.
 
 # Post-merge update
 
