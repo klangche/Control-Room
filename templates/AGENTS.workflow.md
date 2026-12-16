@@ -87,12 +87,16 @@
 
 # Post-merge update
 
-- After a pull request merges, the `post-merge` workflow opens an issue
-  `Post-merge update: #N`. Without git, do the same check right after the
-  owner approves a version.
+- A pull request that needs a follow-up carries the label `follow-up` or the
+  ticked box "Needs follow-up". When it merges, the `post-merge` workflow
+  adds one line to the single open issue `Post-merge updates` (it opens it
+  if none is open). Merging the release pull request closes that issue; when
+  the integration and release branch are the same there is no release pull
+  request, so the agent closes the issue after handling it. Without git, do
+  the same check right after the owner approves a version.
 - The agent checks whether the merge makes rules, memory notes, the
   `MANIFEST.txt` list or docs out of date, and fixes them in one follow-up
-  pull request titled `Post-merge: ...` (a new numbered version without
+  pull request per release titled `Post-merge: ...` (a new numbered version without
   git). If nothing is out of date, comment why and close the issue.
 - Updates are never made directly on the integration or release branch. The
   follow-up has a version bump and a `changes/` fragment, so it is traceable

@@ -19,5 +19,6 @@ Target: the integration branch from `## Project`. Merge first / after #:
 - [ ] Mandatory checks green
 - [ ] Version bumped and `changes/` fragment added
 - [ ] One change only
+- [ ] Needs follow-up (rules, memory notes, MANIFEST or docs may be out of date)
 
 ## Reviewer verdict
