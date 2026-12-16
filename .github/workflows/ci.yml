@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: klangche/repo-starter
@@ -24,3 +26,5 @@ jobs:
       - run: python scripts/controlroom.py self-test
       - run: python scripts/controlroom.py parity .repo-starter-main
       - run: python design/palette.py check
+      - if: github.event_name == 'pull_request'
+        run: python scripts/controlroom.py readme-check "origin/${{ github.base_ref }}"

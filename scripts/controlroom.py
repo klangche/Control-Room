@@ -503,9 +503,36 @@ def update_check_test(t):
         flagged, report = check_update(t, up)
         assert flagged and "minor update" in report and "update controlroom" in report
 
+WATCHED = ("AGENTS.md", "MANIFEST.txt", "core/", "philosophies/", "contexts/", "templates/", ".claude/", ".github/workflows/", "scripts/controlroom.py")
+
+
+def readme_check(base):
+    """0 = README is current enough: no watched file changed, README.md changed too, or a new fragment says 'README: unchanged'."""
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True)
+    d = git("diff", "--name-only", "--diff-filter=ACDMR", f"{base}...HEAD")
+    if d.returncode: raise SystemExit(f"git could not diff against {base}: {d.stderr.strip()}")
+    files = d.stdout.split()
+    hit = [f for f in files if f.startswith(WATCHED) or f in WATCHED]
+    if not hit or "README.md" in files: print("README check passed."); return 0
+    frags = [f for f in files if f.startswith("changes/") and f != "changes/README.md" and (ROOT / f).is_file()]
+    if any(re.search(r"^README:\s*unchanged\s*$", (ROOT / f).read_text(encoding="utf-8"), re.M) for f in frags):
+        print("README check passed: fragment says README: unchanged."); return 0
+    print("README CHECK FAILED: rules or features changed but README.md did not.\nChanged: " + ", ".join(hit[:8]) +
+          "\nUpdate README.md, or add the line 'README: unchanged' to this pull request's changes/ fragment.")
+    return 1
+
+
+def readme_selftest():
+    text = (ROOT / "README.md").read_text(encoding="utf-8").lower() if (ROOT / "README.md").is_file() else ""
+    assert text, "README.md is missing"
+    assert "README.md" not in MANIFEST, "README.md must not be installed into target repositories"
+    missing = [n for n in PHILOSOPHIES + ["repo-starter"] if n not in text]
+    assert not missing, f"README.md does not mention: {missing}"
+
 
 def self_test():
     english_only_check()
+    readme_selftest()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
     cfg = {"schema_version": 1, "profile": "test", "philosophies": ["engineering", "work"], "language": "en"}
@@ -578,6 +605,7 @@ def main():
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
     p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
+    p = sub.add_parser("readme-check", help="fail when rules/features changed without a README.md update"); p.add_argument("base", nargs="?", default="origin/main")
     sub.add_parser("self-test")
     sub.add_parser("version")
     a = ap.parse_args()
@@ -596,6 +624,7 @@ def main():
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
+    elif a.cmd == "readme-check": raise SystemExit(readme_check(a.base))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
     elif a.cmd == "check-update":
         flagged, report = check_update(a.target, a.upstream); print(report, end=""); raise SystemExit(10 if flagged else 0)
