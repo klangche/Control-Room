@@ -34,6 +34,7 @@ GEMINI.md
 .claude/skills/markitdown/SKILL.md
 .claude/skills/apple-design/SKILL.md
 .claude/skills/design-system/SKILL.md
+.claude/skills/diagrams/SKILL.md
 design/palette.py
 design/PHILOSOPHY.md
 scripts/controlroom.py
