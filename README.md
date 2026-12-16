@@ -1,6 +1,6 @@
-# Controlroom
+# Control Room
 
-Controlroom is an operating model for repositories worked on by humans and AI agents. It installs one canonical `AGENTS.md`, skills and CI workflows into a repository, so every agent follows the same rules for planning, branches, pull requests, review, testing and release. It is the successor to [repo-starter](https://github.com/klangche/repo-starter), which stays its mandatory base.
+Control Room (the `controlroom` command and `.controlroom/` folder keep their names) is an operating model for repositories worked on by humans and AI agents. It installs one canonical `AGENTS.md`, skills and CI workflows into a repository, so every agent follows the same rules for planning, branches, pull requests, review, testing and release. It is the successor to [repo-starter](https://github.com/klangche/repo-starter), which stays its mandatory base.
 
 The principle: the agent does the work, the owner only approves.
 
@@ -9,7 +9,7 @@ The principle: the agent does the work, the owner only approves.
 Paste one of these into any AI agent connected to your repository (Claude Code, Copilot, Codex, Gemini CLI, Cursor, or any agent that can read a file):
 
 ```text
-Install Controlroom from https://github.com/klangche/Controlroom in this repository.
+Install Control Room from https://github.com/klangche/Control-Room in this repository.
 ```
 
 ```text
@@ -90,3 +90,7 @@ The README must describe the current rules and features. CI enforces it:
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
+
+## Repository rename
+
+The repository was renamed from `klangche/Controlroom` to `klangche/Control-Room`. Old web, `git` and API URLs redirect automatically, but all references in this repository use the new name. The `controlroom` command, the `.controlroom/` folder and config keys keep their names, so installed repositories keep working.

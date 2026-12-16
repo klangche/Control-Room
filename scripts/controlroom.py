@@ -107,7 +107,7 @@ def choose():
     return cfg
 
 
-CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+CREDIT = "<!-- controlroom-credit -->\nBuilt with [Control Room](https://github.com/klangche/Control-Room).\n"
 
 
 def ask_credit():
@@ -125,11 +125,16 @@ def apply_credit(target, config):
         if "<!-- controlroom-credit -->" not in text: readme.write_text(text.rstrip("\n") + "\n\n" + CREDIT, encoding="utf-8")
 
 
+OLD_CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+
+
 def remove_credit(target):
     readme = Path(target) / "README.md"
     if readme.is_file():
         text = readme.read_text(encoding="utf-8")
-        if CREDIT in text: readme.write_text(text.replace("\n" + CREDIT, "").replace(CREDIT, ""), encoding="utf-8")
+        for c in (CREDIT, OLD_CREDIT):
+            if c in text: text = text.replace("\n" + c, "").replace(c, "")
+        readme.write_text(text, encoding="utf-8")
 
 
 def generate_agents(config, project=None):

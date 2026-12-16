@@ -26,7 +26,7 @@ Then ask one more question, once:
 > - Yes (recommended)
 > - No
 
-No is completely fine. Save the answer as `credit_line` (`true` or `false`) in `.controlroom/config.json`. If the key is present, never ask again, on update either. Only on yes, add `<!-- controlroom-credit -->` and `Built with [Controlroom](https://github.com/klangche/Controlroom).` on the next line at the end of `README.md`, if it is not there yet. Never create a README for it. Without git or a README, put the same line in the equivalent top-level doc, or skip it. Uninstall removes the line.
+No is completely fine. Save the answer as `credit_line` (`true` or `false`) in `.controlroom/config.json`. If the key is present, never ask again, on update either. Only on yes, add `<!-- controlroom-credit -->` and `Built with [Control Room](https://github.com/klangche/Control-Room).` on the next line at the end of `README.md`, if it is not there yet. Never create a README for it. Without git or a README, put the same line in the equivalent top-level doc, or skip it. Uninstall removes the line.
 
 ## Rules
 
@@ -56,10 +56,10 @@ and provide the selected philosophies when prompted, or pass the user's explicit
 
 Same result as the script, for agents that can only read and write files:
 
-1. Download https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt .
+1. Download https://raw.githubusercontent.com/klangche/Control-Room/main/MANIFEST.txt .
    Line 1 is `# version X.Y.Z`.
 2. For every listed path except `AGENTS.md` (skip `#` lines), download
-   `https://raw.githubusercontent.com/klangche/Controlroom/main/<path>` and
+   `https://raw.githubusercontent.com/klangche/Control-Room/main/<path>` and
    write it unchanged at the same path. Never overwrite a file that is
    not in the manifest, nor a locked file whose sha256 no longer matches.
 3. Build `AGENTS.md` by joining, with one blank line between parts:
