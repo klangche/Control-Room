@@ -147,3 +147,11 @@
   installed version with the latest once per release.
 - Never update on your own. When the owner says `update controlroom`, run the
   update and close the issue in that pull request.
+
+# Code
+
+- A data format that other code or people read (database, config, export)
+  has a version `MAJOR.MINOR`. An addition that old readers can ignore is
+  a minor version (6.1 -> 6.2). A removal, rename or change of meaning is a
+  major version (6.x -> 7.0) in a new folder, with a migration. Do not make
+  a new major for an addition.
