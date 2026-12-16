@@ -43,6 +43,11 @@
 - The `pr-target` workflow fails a pull request to the release branch unless
   it comes from the integration branch (the release) or is named `hotfix/...`.
   If it fails, change the base to the integration branch.
+- Owner-only steps (repository settings, protection, default branch, secrets)
+  always become one issue (label `documentation`) with a checklist and a
+  direct link to the exact settings page (`https://github.com/OWNER/REPO/settings/...`),
+  and the pull request links that issue. Never say "go to Settings" without
+  the link. Verify the result afterwards through the API.
 
 # Release stop
 
