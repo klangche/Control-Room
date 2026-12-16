@@ -15,6 +15,18 @@ Hue step 137.5 degrees (golden angle); usage shares fall by 0.618 per color.
 
 Contrast ink on surface: 15.6:1
 
+## Status colors
+
+Fixed, never themed. They match the app's real status set.
+
+| Role | Hex |
+|---|---|
+| ok | `#1a7f37` |
+| warning | `#9a6700` |
+| error | `#cf222e` |
+| info | `#0969da` |
+| unknown | `#6e7781` |
+
 ## Radius
 
 Concentric: inner = outer - padding, never below half the outer radius.
