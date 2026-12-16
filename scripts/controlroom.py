@@ -149,6 +149,9 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
+SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n'}
+
+
 def install(target, config, adopt=False):
     if not MANIFEST: raise SystemExit("This is an installed copy of the script. Run install and update from a Controlroom checkout.")
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
@@ -191,6 +194,9 @@ def install(target, config, adopt=False):
     for rel in conflicts: del plan[rel]
     for rel, data in plan.items():
         dst = target / rel; dst.parent.mkdir(parents=True, exist_ok=True); dst.write_bytes(data)
+    # Owner-edited starter files: written only when missing, never owned by the lock.
+    for rel, data in SEEDS.items():
+        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8")
     # Files the old lock owned that are no longer installed (e.g. a deselected philosophy): delete if unchanged.
     stale = [rel for rel, h in old.items() if rel not in plan and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
     for rel in stale: (target / rel).unlink()
@@ -481,6 +487,8 @@ def self_test():
         assert validate(t) == 0
         update_check_test(t)
         assert (t / "scripts/controlroom.py").is_file(), "update must install scripts/controlroom.py"
+        assert (t / ".controlroom/ci.json").is_file(), "ci.json seed missing"
+        (t / ".controlroom/ci.json").write_text('{"retry_workflows": ["Build"]}\n', encoding="utf-8")
         for cmd in ("version", "validate", "release-check"):
             r = subprocess.run([sys.executable, str(t / "scripts/controlroom.py"), cmd, str(t)] if cmd != "version" else [sys.executable, str(t / "scripts/controlroom.py"), cmd], capture_output=True, text=True)
             assert r.returncode == 0, f"installed script cannot run {cmd}: {r.stderr}"
@@ -488,6 +496,7 @@ def self_test():
         assert validate(t) == 0, "filling Project must not count as a change"
         install(t, cfg)
         assert project_section((t / "AGENTS.md").read_text(encoding="utf-8")) == "## Project\n\n- Goal: kept\n"
+        assert "Build" in (t / ".controlroom/ci.json").read_text(encoding="utf-8"), "owner-edited ci.json overwritten"
         # Branch settings: an update keeps the owner's value, proposes one when unset, adopts only on approval.
         old = (t / "AGENTS.md").read_text(encoding="utf-8")
         (t / "AGENTS.md").write_text(old.replace("- Goal: kept\n", "- Goal: kept\n- Integration branch: develop\n"), encoding="utf-8")
