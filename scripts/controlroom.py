@@ -11,6 +11,7 @@ PROJECT_RE = re.compile(r"^## Project[ \t]*$", re.M)
 
 
 def manifest(root=ROOT):
+    if not (root / "MANIFEST.txt").is_file(): return "installed copy", []  # installed into a target: only release-check, validate, uninstall work
     lines = (root / "MANIFEST.txt").read_text(encoding="utf-8").splitlines()
     version = lines[0].removeprefix("# version").strip() if lines and lines[0].startswith("# version") else "2.0.0"
     return version, [l.strip() for l in lines if l.strip() and not l.startswith("#")]
@@ -57,6 +58,7 @@ def release_check(target):
     limit = int(setting(proj, "Release after features", "5"))
     if integ == rel or limit == 0: print("Release stop off."); return 0
     git = lambda *a: subprocess.run(["git", "-C", str(target), *a], capture_output=True, text=True)
+    if git("rev-parse", "--git-dir").returncode: print("Not a git repository: count the unreleased `Type: Added` fragments by hand."); return 0
     names = git("diff", "--name-only", "--diff-filter=A", f"{rel}...{integ}", "--", "changes/")
     if names.returncode: raise SystemExit(f"git could not compare {rel} and {integ}: {names.stderr.strip()}")
     count = sum(bool(re.search(r"^Type:\s*Added\s*$", git("show", f"{integ}:{n}").stdout, re.M))
@@ -148,6 +150,7 @@ def is_v1(target, old):
 
 
 def install(target, config, adopt=False):
+    if not MANIFEST: raise SystemExit("This is an installed copy of the script. Run install and update from a Controlroom checkout.")
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
     old, legacy = read_lock(target)
     v1 = is_v1(target, old)
@@ -385,6 +388,10 @@ def self_test():
         agents = (t / "AGENTS.md").read_text(encoding="utf-8")
         assert "> Use tabs." in project_section(agents), "pre-existing CLAUDE.md rules were not moved under Project"
         assert validate(t) == 0
+        assert (t / "scripts/controlroom.py").is_file(), "update must install scripts/controlroom.py"
+        for cmd in ("version", "validate", "release-check"):
+            r = subprocess.run([sys.executable, str(t / "scripts/controlroom.py"), cmd, str(t)] if cmd != "version" else [sys.executable, str(t / "scripts/controlroom.py"), cmd], capture_output=True, text=True)
+            assert r.returncode == 0, f"installed script cannot run {cmd}: {r.stderr}"
         (t / "AGENTS.md").write_text(above_project(agents) + "## Project\n\n- Goal: kept\n", encoding="utf-8")
         assert validate(t) == 0, "filling Project must not count as a change"
         install(t, cfg)
