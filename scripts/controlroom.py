@@ -214,7 +214,32 @@ def install(target, config, adopt=False):
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
+    mig = default_branch_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
+    if mig: print(f"Owner action needed. Open an issue (label documentation) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
+
+
+def default_branch_issue(target, project):
+    """Owner steps for 'main is the default branch'. Needed when Release differs from Integration and the repo's
+    default branch is the integration branch. Prints the issue (title + body with direct links) for the agent to open."""
+    integration = setting(project, "Integration branch", ""); release = setting(project, "Release branch", "main")
+    if not integration or integration == release: return None
+    try:
+        url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
+        if not m: return None
+        repo = m.group(1)
+        default = subprocess.run(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], capture_output=True, text=True).stdout.strip()
+    except OSError: return None
+    if default != integration: return None
+    base = f"https://github.com/{repo}/settings"
+    return ("Make main the default branch", f"""`{release}` is what visitors and clones reach; `{integration}` is where work happens. Only the owner can do these steps (labels: documentation).
+
+- [ ] Make `{release}` the default branch: {base}/branches (Default branch, switch icon, choose `{release}`).
+- [ ] Protect `{release}` and `{integration}` and require the CI checks: {base}/rules
+- [ ] Check that Actions can create issues and comments: {base}/actions (Workflow permissions: read and write).
+- [ ] Re-point open pull requests that target `{release}`: each pull request page, Edit, base `{integration}`.
+""")
 
 
 def prune(target, removed):
@@ -475,6 +500,7 @@ def self_test():
         assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
         (t / "AGENTS.md").write_text(old, encoding="utf-8")
         release_stop_test()
+        assert default_branch_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
         assert (t / ".controlroom/core/00-language.md").read_text() == "owner edit\n", "edited .controlroom file overwritten"

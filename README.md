@@ -130,8 +130,14 @@ update controlroom (or: update repo-starter)
    Files listed as preserved stay as they are; list them in the report.
 5. Create the labels from AGENTS.md section 6 that are missing, if your
    tools can; skip existing ones. Nothing else in repository settings.
-6. One pull request, branch docs/update-controlroom, to dev (to main if
-   there is no dev), with a per-file change report. Then stop.
+6. If the script printed "Owner action needed" (the default branch is
+   still dev while main is the release branch), open that issue as
+   printed, with its direct links. Whatever only I can do becomes an issue
+   with a direct link to the exact settings page; never say "go to
+   Settings" without the link.
+7. One pull request, branch docs/update-controlroom, to dev (to main if
+   there is no dev), with a per-file change report and a link to that
+   issue. Then stop.
 ```
 
 ## Uninstall prompt
