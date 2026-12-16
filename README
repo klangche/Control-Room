@@ -29,4 +29,4 @@ ControlRoom/
 └── scripts/
 ```
 
-All generated content is English by default, even when the user communicates in Swedish, unless another language is explicitly requested.
+All generated content is English by default, even when the user communicates in another language, unless another language is explicitly requested.

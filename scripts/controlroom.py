@@ -358,7 +358,23 @@ def release_stop_test():
         (t / "AGENTS.md").write_text("## Project\n\n- Release after features: 0\n"); assert release_check(t) == 0, "unset branch must not stop"
 
 
+def english_only_check():
+    """Fail if any tracked text file contains Swedish letters or common Swedish words."""
+    letters = re.compile("[\u00e5\u00e4\u00f6\u00c5\u00c4\u00d6]")
+    words = re.compile(r"\b(och|inte|eller|rekommenderas|testa|avsluta|prioritera|svenska)\b", re.I)
+    bad = []
+    for f in sorted(ROOT.rglob("*")):
+        rel = f.relative_to(ROOT)
+        if not f.is_file() or ".git" in rel.parts or rel == Path("scripts/controlroom.py"): continue
+        try: text = f.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError): continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if letters.search(line) or words.search(line): bad.append(f"{rel}:{n}")
+    assert not bad, "Non-English text found (Controlroom is English-only): " + ", ".join(bad)
+
+
 def self_test():
+    english_only_check()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
     cfg = {"schema_version": 1, "profile": "test", "philosophies": ["engineering", "work"], "language": "en"}

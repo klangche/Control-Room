@@ -105,7 +105,7 @@ python scripts/controlroom.py validate TARGET
 
 ## Project rule
 
-Everything in Controlroom itself is written in English. The user may communicate in Swedish or another language, but generated repository content and replies are English unless another output language is explicitly requested.
+Everything in Controlroom itself is written in English. The user may communicate in any language, but generated repository content and replies are English unless another output language is explicitly requested.
 
 ## Update prompt
 
