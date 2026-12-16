@@ -23,7 +23,7 @@ Controlroom must preserve the complete Repo-Starter lifecycle while adding pre-i
 Do everything for the owner: settings, branches, protection, files. The owner only clicks OK or approves. If an action is impossible from here (for example repository settings are blocked), do not hand over a bare to-do: guide step by step with direct links, then verify the result yourself through the API and confirm what is and is not set.
 
 ## Workflow
-Controlroom is a framework installed into other repositories. Its own repository has no `dev` branch: pull requests target `main` directly, are rebased, open as ready (never draft), only after the mandatory checks are green, one change each, with a `changes/` fragment (no version edit), a body that states what was tested and not, and the merge order when several are open. Never push to `main`.
+Controlroom is a framework installed into other repositories. Its own repository has no `dev` branch: pull requests target `main` directly, are rebased, open as ready (never draft), only after the mandatory checks are green, one change each, with a `changes/` fragment (no version edit), a body that states what was tested and not, and the merge order when several are open. Never push to `main`. Every pull request here also updates `README.md` (CI `readme-check`). Credits in the README and docs name GitHub repositories only; any other source (video, course, article) is the owner's own and is never named.
 
 The rules below are what Controlroom installs and enforces in repositories that use it. See `templates/AGENTS.workflow.md` for the installed text. Use plan issues, one issue/branch/pull request per step, change fragments, independent review, `dev` for beta, and `main` for releases.
 
@@ -46,6 +46,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - Head branches are deleted automatically after merge (repository setting, listed with a direct link in the owner steps issue). Never delete `main`, `dev` or the release branch.
 - Data formats that others read (database, config, export) have a version `MAJOR.MINOR`: an addition old readers can ignore is a minor version; a removal, rename or change of meaning is a new major in a new folder, with a migration. See `templates/AGENTS.workflow.md`.
 - Commit credit: whoever orchestrates the work (the requester driving the session) is the commit author and the AI is a `Co-authored-by` trailer; `Owner:` in `## Project` is only the fallback. History is never rewritten. Without git, the changelog line names both. See `templates/AGENTS.workflow.md`.
+- README: when a pull request adds or changes a feature, ask "Rework the README (recommended)" or "Leave it", and keep the standard badge block at the top of the README (release, beta, release build, downloads, platforms, stack, last commit, license, store, links). See `templates/AGENTS.workflow.md`.
 - Discuss with the owner before changing these rules.
 - Required settings: default branch `main` (the release branch; pull requests still target `dev`); protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
 

@@ -41,7 +41,8 @@ python scripts/controlroom.py uninstall TARGET
 - **Design layer.** Optional rules for trying a new look on a `design` branch as a separate UI layer, with fixed status colors (`palette.py generate --status fixed`).
 - **Screenshots for any project.** `.controlroom/screenshots.json` sets one `type`: `app` (each target's command on its own OS writes a PNG to `$OUT`), `web` (build, start, Playwright), `url` (Playwright against a preview URL), `cli` (terminal output as text), `none` (no visual output) or `custom` (the repo keeps its own flow). Pushes to the integration and release branch store baselines on a `screenshots` branch; one comment per pull request, updated in place, shows the shots next to the baseline. Fork pull requests are skipped, closed ones are removed, the branch keeps at most 30 pull request folders and 100 commits, and `only_if_changed` skips docs-only changes. Needs Actions write permission. Without the file nothing runs; `update controlroom` asks once whether to write `custom` (the repo keeps its own flow, untouched) or `none`.
 - **Focus mode.** At most one or two tasks in progress; new ideas go to an idea bank and are reviewed at release.
-- **Skills and review.** Portable skills for planning, TDD, debugging, review, handoff, design and document conversion, plus an independent `code-reviewer` subagent.
+- **Skills and review.** Portable skills for planning, grilling a plan, tickets, TDD, debugging, review, handoff, diagrams, ICM structure, security check, design and document conversion, plus an independent `code-reviewer` subagent. The design skills include motion rules.
+- **README upkeep.** When a pull request adds or changes a feature, the agent asks whether to rework the README, and the README always carries a standard badge block (release, beta, release build, downloads, platforms, stack, last commit, license, store, links), adapted per repository. The template is in `templates/AGENTS.workflow.md`.
 - **Owner-step guides.** Steps only the owner can do (default branch, branch ruleset, auto-delete head branches, Actions permissions) become one click-by-click issue with direct links, exact text to type and options to pick or leave unticked. `update` checks each step through the GitHub API and marks it done, open, or could not be checked. `owner-steps` re-verifies them afterwards so the agent can update and close the issue.
 - **Safe lifecycle.** Install, update and uninstall are tracked by a sha256 lock file and never delete or overwrite files the owner edited.
 - **Language.** All repository content is English. The user may talk to the agent in any language.
@@ -89,11 +90,15 @@ The README must describe the current rules and features. CI enforces it:
 
 ## Credits
 
+GitHub projects and tips are credited by repository. Anything else, such as ideas from videos, courses or articles, is the owner's own and is credited to no outside source.
+
 - Andrej Karpathy-style agent guidelines: https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md
-- The AI-native SDLC playbook (Claude Academy): https://academy.claude.com/courses/ai-native-sdlc-playbook
 - Superpowers by Jesse Vincent (MIT): https://github.com/obra/superpowers
 - Ponytail by DietrichGebert (MIT): https://github.com/DietrichGebert/ponytail
 - laconic by Gabriel Barberini (MIT): https://github.com/GabrielBarberini/laconic
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
+- mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
+- icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
+- Claude-BugHunter by elementalsouls (MIT, CC BY 4.0), used by security-check: https://github.com/elementalsouls/Claude-BugHunter
 - repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
