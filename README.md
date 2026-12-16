@@ -1,4 +1,12 @@
-## Paste into AI prompt:
+# Controlroom
+
+Controlroom is an operating model for repositories worked on by humans and AI agents. It installs one canonical `AGENTS.md`, skills and CI workflows into a repository, so every agent follows the same rules for planning, branches, pull requests, review, testing and release. It is the successor to [repo-starter](https://github.com/klangche/repo-starter), which stays its mandatory base.
+
+The principle: the agent does the work, the owner only approves.
+
+## Use it
+
+Paste one of these into any AI agent connected to your repository (Claude Code, Copilot, Codex, Gemini CLI, Cursor, or any agent that can read a file):
 
 ```text
 Install Controlroom from https://github.com/klangche/Controlroom in this repository.
@@ -12,170 +20,66 @@ update controlroom
 Uninstall controlroom
 ```
 
-Paste one of these into any AI agent connected to your repository (Claude
-Code, GitHub Copilot, Codex, Gemini CLI, Cursor, or any agent that can read
-a file). A repo-starter install migrates with `update repo-starter` or
-`update controlroom`.
-
-# Controlroom
-
-Controlroom is the successor to Repo-Starter. Repo-Starter is the mandatory base philosophy. Controlroom adds selectable philosophies for different kinds of work.
-
-## Install
-
-Give the repository to an AI agent, coding agent, or CLI installer and ask it to install Controlroom.
-
-**The installer must ask before it installs anything.** It must not assume a profile and it must not require the user to open a separate selector or prepare a configuration file first.
-
-The required question is:
-
-> Which Controlroom philosophies should this repository follow?
-> 1. All
-> 2. Engineering
-> 3. Work
-> 4. Personal
-> 5. Writing
-> 6. Research
-> You can choose All or any combination, for example Engineering + Work.
-
-Repo-Starter and Controlroom Core are always included and are not optional.
-
-### AI / agent installation
-
-The installing agent must:
-
-1. Read `INSTALL.md`.
-2. Ask the philosophy question in the conversation or agent UI.
-3. Wait for the user's answer.
-4. Record the answer in `.controlroom/config.json`.
-5. Install only after the answer has been received.
-
-If the environment supports clickable choices, present **All**, **Engineering**, **Work**, **Personal**, **Writing**, and **Research** as selectable choices. Otherwise ask the same question as plain text.
-
-### CLI installation
-
-Run:
+The agent asks which philosophies the repository should follow before it changes anything, and waits for the answer. The full contract is in [INSTALL.md](INSTALL.md). Without an agent, use the CLI (Python 3.10+, standard library only):
 
 ```bash
-python scripts/controlroom.py install /path/to/repository
-```
-
-The CLI asks the same question interactively before making changes.
-
-For automation only, an explicit preselected configuration may be supplied:
-
-```bash
-python scripts/controlroom.py install /path/to/repository --config controlroom.config.json --non-interactive
-```
-
-`--non-interactive` is intentionally required when bypassing the question. This prevents an agent or script from accidentally skipping the selection.
-
-## Philosophy model
-
-```text
-Mandatory
-├── Repo-Starter
-└── Controlroom Core
-
-Optional, selected during installation
-├── Engineering
-├── Work
-├── Personal
-├── Writing
-└── Research
-```
-
-Examples:
-
-- software at work: Repo-Starter + Core + Engineering + Work
-- personal software: Repo-Starter + Core + Engineering + Personal
-- professional writing: Repo-Starter + Core + Work + Writing
-- everything: Repo-Starter + Core + all optional philosophies
-
-## Commands
-
-```bash
-python scripts/controlroom.py install TARGET
-python scripts/controlroom.py update TARGET
-python scripts/controlroom.py uninstall TARGET
+python scripts/controlroom.py install TARGET    # asks first
+python scripts/controlroom.py update TARGET     # keeps the current selection
 python scripts/controlroom.py validate TARGET
+python scripts/controlroom.py uninstall TARGET
 ```
 
-`install` asks before installing. `update` retains the repository's current selection unless the owner explicitly asks to change it.
+## What it does
 
-## Project rule
+- **Philosophies.** Repo-Starter and Controlroom Core are always installed. Engineering, Work, Personal, Writing and Research are optional and chosen at install time.
+- **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost.
+- **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a version bump, a `changes/` fragment, a statement of what was and was not tested, and the merge order when several are open.
+- **Test before merge.** CI uploads build artifacts and, for graphical changes, screenshots, linked at the top of the pull request.
+- **Focus mode.** At most one or two tasks in progress; new ideas go to an idea bank and are reviewed at release.
+- **Skills and review.** Portable skills for planning, TDD, debugging, review, handoff, design and document conversion, plus an independent `code-reviewer` subagent.
+- **Safe lifecycle.** Install, update and uninstall are tracked by a sha256 lock file and never delete or overwrite files the owner edited.
+- **Language.** All repository content is English. The user may talk to the agent in any language.
 
-Everything in Controlroom itself is written in English. The user may communicate in any language, but generated repository content and replies are English unless another output language is explicitly requested.
-
-## Update prompt
+## How it is built
 
 ```text
-update controlroom (or: update repo-starter)
-
-1. Get Controlroom: clone https://github.com/klangche/Controlroom (branch
-   main) outside this repository, or read the manual steps in its
-   INSTALL.md if you cannot run Python 3.10+.
-2. Run `python <controlroom>/scripts/controlroom.py self-test`. It fails:
-   stop and report; change nothing.
-3. .controlroom/config.json exists: run
-   `python <controlroom>/scripts/controlroom.py update .` (keeps it).
-   No selection yet (fresh, or a repo-starter install with
-   .repo-starter.lock): ask me the philosophy question from INSTALL.md
-   first, as clickable choices if you can, and wait. Write my answer as
-   a config file (see controlroom.config.example.json) outside the
-   repository and run `update . --config <file> --non-interactive`.
-   The script stops without changing anything if AGENTS.md was edited
-   above "## Project": tell me, do not work around it.
-4. The "## Project" section of AGENTS.md must be unchanged byte for byte.
-   Files listed as preserved stay as they are; list them in the report.
-5. Create the labels from AGENTS.md section 6 that are missing, if your
-   tools can; skip existing ones. Nothing else in repository settings.
-6. One pull request, branch docs/update-controlroom, to dev (to main if
-   there is no dev), with a per-file change report. Then stop.
+AGENTS.md          Rules for contributors to Controlroom itself
+core/              Mandatory Controlroom Core
+philosophies/      repo-starter (base), engineering, work, personal, writing, research
+templates/         Text used to generate the installed AGENTS.md
+.claude/           Skills and subagent installed into targets
+.github/           Workflows installed into targets, and Controlroom's own CI
+scripts/           controlroom.py, the reference implementation
+MANIFEST.txt       Files installed into a target; line 1 is the version
+changes/           One change fragment per pull request
 ```
 
-## Uninstall prompt
+`MANIFEST.txt` lists what is installed. This README, `BUILD.md`, `STATUS.md`, `VERSIONS.md` and `languages.csv` describe Controlroom itself and are never installed.
 
-```text
-Uninstall controlroom from this repository.
+## Contributing to Controlroom
 
-1. Read .controlroom.lock. If it does not exist, stop and ask me: never
-   guess what was installed.
-2. Ask me whether to delete AGENTS.md. Run
-   `python <controlroom>/scripts/controlroom.py uninstall . --yes` (delete)
-   or `--keep-agents` (keep), or by
-   hand: delete each locked file whose sha256 still matches (AGENTS.md:
-   text above "## Project"; ask me first); keep changed files.
-3. Delete folders left empty, then .controlroom.lock. Touch nothing else.
-   Report removed files, kept files and removed folders.
+Pull requests target `main` and follow `AGENTS.md`. Before handing over, run:
+
+```bash
+python scripts/controlroom.py self-test
+python scripts/controlroom.py parity <repo-starter checkout>
 ```
 
-## Tokens
+### Keeping this README current
 
-The generated `AGENTS.md` is the only thing every session always reads.
-Skills add their description line, and their body only when triggered.
-Subagents spend no context of the main session. All rules and skills are
-files in the repository; the only call out is the version check (one small
-file per session), skipped when offline.
+The README must describe the current rules and features. CI enforces it:
 
-## Versions
-
-Line 1 of `MANIFEST.txt` is the version (SemVer). Bump it in every pull
-request that changes an installed file, and add a `changes/` fragment.
-`VERSIONS.md` is written by release automation.
+- `python scripts/controlroom.py readme-check <base>` fails a pull request that changes `AGENTS.md`, `MANIFEST.txt`, `core/`, `philosophies/`, `contexts/`, `templates/`, `.claude/`, `.github/workflows/` or `scripts/controlroom.py` without also changing `README.md`.
+- If the README is already correct, add the line `README: unchanged` to the pull request's `changes/` fragment to acknowledge the check.
+- `self-test` fails if the README is missing, is listed in `MANIFEST.txt`, or omits a philosophy.
 
 ## Credits
 
-- Andrej Karpathy-style agent guidelines:
-  https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md
-- The AI-native SDLC playbook (Claude Academy):
-  https://academy.claude.com/courses/ai-native-sdlc-playbook
+- Andrej Karpathy-style agent guidelines: https://github.com/forrestchang/andrej-karpathy-skills/blob/main/CLAUDE.md
+- The AI-native SDLC playbook (Claude Academy): https://academy.claude.com/courses/ai-native-sdlc-playbook
 - Superpowers by Jesse Vincent (MIT): https://github.com/obra/superpowers
 - Ponytail by DietrichGebert (MIT): https://github.com/DietrichGebert/ponytail
 - laconic by Gabriel Barberini (MIT): https://github.com/GabrielBarberini/laconic
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
-- repo-starter by klangche, the mandatory base:
-  https://github.com/klangche/repo-starter (its "Added by me" list
-  carries over: agent-as-installer lifecycle, sha256 receipt, all-agent
-  canon split, token rules, portable skills).
+- repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
