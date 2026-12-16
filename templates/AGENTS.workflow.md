@@ -84,3 +84,20 @@
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+
+# Post-merge update
+
+- After a pull request merges, the `post-merge` workflow opens an issue
+  `Post-merge update: #N`. Without git, do the same check right after the
+  owner approves a version.
+- The agent checks whether the merge makes rules, memory notes, the
+  `MANIFEST.txt` list or docs out of date, and fixes them in one follow-up
+  pull request titled `Post-merge: ...` (a new numbered version without
+  git). If nothing is out of date, comment why and close the issue.
+- Updates are never made directly on the integration or release branch. The
+  follow-up has a version bump and a `changes/` fragment, so it is traceable
+  and rolls back by reverting it.
+- Rules the owner decided are changed only after the owner agrees. The agent
+  records what was decided, it does not invent rules.
+- The follow-up never triggers another follow-up.
+
