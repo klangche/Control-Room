@@ -1,4 +1,4 @@
-# version 3.29.0
+# version 3.31.0
 # Controlroom - files installed into a target repository and owned by
 # Controlroom. Line 1 is the version (SemVer; major = an update may need
 # owner action). Successor of repo-starter 2.1.0: every repo-starter
@@ -31,10 +31,14 @@ GEMINI.md
 .claude/skills/ponytail/SKILL.md
 .claude/skills/laconic/SKILL.md
 .claude/skills/handoff/SKILL.md
+.claude/skills/grill-me/SKILL.md
+.claude/skills/to-tickets/SKILL.md
+.claude/skills/writing-for-agents/SKILL.md
 .claude/skills/markitdown/SKILL.md
 .claude/skills/apple-design/SKILL.md
 .claude/skills/design-system/SKILL.md
 .claude/skills/security-check/SKILL.md
+.claude/skills/diagrams/SKILL.md
 design/palette.py
 design/PHILOSOPHY.md
 scripts/controlroom.py
