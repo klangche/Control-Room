@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controlroom reference installer: install, update, uninstall, validate, parity, package."""
-import argparse, contextlib, hashlib, io, json, re, shutil, subprocess, sys, tempfile, zipfile
+import argparse, os, time, contextlib, hashlib, io, json, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -177,7 +177,7 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
-SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n',
+SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI", "Branch screenshots"]}\n',
          ".controlroom/release-steps.json": '{"steps": []}\n'}
 
 
@@ -530,8 +530,67 @@ def readme_selftest():
     assert not missing, f"README.md does not mention: {missing}"
 
 
+def screenshots_selftest():
+    """The plan per type, and the store branch helper against a local remote (races, cap, history)."""
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d); script = ROOT / "scripts/screenshots.py"
+        def run(cfg, **env):
+            (t / ".controlroom").mkdir(exist_ok=True); (t / "AGENTS.md").write_text("## Project\n\n- Integration branch: dev\n- Release branch: main\n")
+            if cfg is None: (t / ".controlroom/screenshots.json").unlink(missing_ok=True)
+            else: (t / ".controlroom/screenshots.json").write_text(json.dumps(cfg))
+            e = {"PATH": os.environ["PATH"], "EVENT_NAME": "pull_request", "PR_NUMBER": "7", "BASE_REF": "dev", "REF_NAME": "x", **env}
+            r = subprocess.run([sys.executable, "-I", str(script), "plan"], cwd=t, env=e, capture_output=True, text=True)
+            return r.returncode, dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        assert run(None)[1]["mode"] == "skip", "no file must skip"
+        for typ in ("none", "custom"): assert run({"type": typ})[1]["mode"] == "skip", typ
+        assert run({"type": "bogus"})[0] != 0, "unknown type must fail"
+        app = {"type": "app", "targets": [{"name": "Windows dark", "os": "windows-latest", "run": "x"}, {"name": "mac", "os": "macos", "run": "y"}]}
+        rc, o = run(app); m = json.loads(o["matrix"])
+        assert o["mode"] == "pr" and o["base"] == "dev" and [x["os"] for x in m] == ["windows-latest", "macos-latest"] and m[0]["name"] == "windows-dark", o
+        assert run(app, IS_FORK="true")[1]["mode"] == "skip", "fork PR must skip"
+        assert run(app, PR_ACTION="closed")[1]["mode"] == "cleanup", "closed PR must clean up"
+        assert run(app, EVENT_NAME="push", REF_NAME="feature")[1]["mode"] == "skip", "non-baseline push must skip"
+        assert run(app, EVENT_NAME="push", REF_NAME="main")[1]["mode"] == "baseline", "release branch push is a baseline"
+        legacy = {"install": "i", "start": "s", "url": "http://localhost:1", "paths": ["/a"]}
+        assert run(legacy)[1]["type"] == "web", "legacy config must read as web"
+        assert run({"type": "url", "url_template": "https://p-{pr}.x"})[1]["url"] == "https://p-7.x"
+        assert run({"type": "url", "url_template": "https://p-{pr}.x"}, EVENT_NAME="push", REF_NAME="dev")[1]["mode"] == "skip", "url without baseline_url has no baseline"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(t)], check=True); g = lambda *a: subprocess.run(["git", "-C", str(t), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        (t / "docs.md").write_text("a"); g("add", "."); g("commit", "-qm", "1"); a = g("rev-parse", "HEAD").stdout.decode().strip()
+        (t / "docs.md").write_text("b"); g("add", "."); g("commit", "-qm", "2"); b = g("rev-parse", "HEAD").stdout.decode().strip()
+        gated = dict(app, only_if_changed=["src/**"]); ev = {"BASE_SHA": a, "HEAD_SHA": b}
+        assert run(gated, **ev)[1]["mode"] == "skip", "docs-only change must skip"
+        (t / "src").mkdir(); (t / "src/x.cs").write_text("c"); g("add", "."); g("commit", "-qm", "3"); c = g("rev-parse", "HEAD").stdout.decode().strip()
+        assert run(gated, BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "pr", "src change must run"
+        # Comment: unchanged and changed shots.
+        (t / "n").mkdir(); (t / "o").mkdir()
+        for f, new, old in (("same.png", b"1", b"1"), ("diff.png", b"2", b"3")): (t / "n" / f).write_bytes(new); (t / "o" / f).write_bytes(old)
+        (t / "n/new.png").write_bytes(b"4"); (t / "n/cli.txt").write_text("hi")
+        text = subprocess.run([sys.executable, "-I", str(script), "comment", "n", "o", "abcdef123", "dev", "http://run", "http://pr", "http://base"], cwd=t, capture_output=True, text=True).stdout
+        assert "unchanged" in text and "http://base/diff.png" in text and "no baseline yet" in text and "Screenshots of abcdef1" in text and "```text" in text, text
+        # Store branch helper against a local bare remote.
+        sh = ROOT / "scripts/screenshots-branch.sh"; bare = t / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+        env = {**os.environ, "SCREENSHOTS_REMOTE": str(bare), "STORE_BRANCH": "screenshots", "KEEP_PRS": "2"}
+        bash = lambda *a: subprocess.run(["bash", str(sh), *a], cwd=t, env=env, capture_output=True, text=True)
+        assert bash("put", "empty", "pr/1").returncode != 0, "publishing nothing must fail"
+        for n in (1, 2, 3):
+            (t / f"s{n}").mkdir(); (t / f"s{n}/a.png").write_bytes(bytes([n])); time.sleep(1.1)
+            r = bash("put", f"s{n}", f"pr/{n}"); assert r.returncode == 0, r.stderr
+        r = bash("put", "s1", "main"); assert r.returncode == 0, r.stderr
+        tree = subprocess.run(["git", "--git-dir", str(bare), "ls-tree", "-r", "--name-only", "screenshots"], capture_output=True, text=True).stdout.split()
+        assert tree == ["main/a.png", "pr/2/a.png", "pr/3/a.png"], f"cap on PR folders broken: {tree}"
+        assert bash("remove", "pr/2").returncode == 0
+        bash("fetch", "got"); assert (t / "got/main/a.png").is_file() and not (t / "got/pr/2").exists(), "fetch/remove broken"
+        (t / "h").mkdir()
+        for n in range(102): (t / "h/a.png").write_bytes(bytes([n])); assert bash("put", "h", "main").returncode == 0
+        n = subprocess.run(["git", "--git-dir", str(bare), "rev-list", "--count", "screenshots"], capture_output=True, text=True).stdout.strip()
+        assert int(n) < 100, f"history cap broken: {n} commits"
+
+
 def self_test():
     english_only_check()
+    screenshots_selftest()
     readme_selftest()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"

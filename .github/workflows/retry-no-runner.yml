@@ -1,7 +1,7 @@
 # Controlroom: re-runs a CI run when a job never got a runner (no step ran),
 # up to 3 attempts. A job where a step ran and failed is a real failure and
 # is never re-run. Workflows to watch: .controlroom/ci.json
-# {"retry_workflows": ["CI"]} (default ["CI"]).
+# {"retry_workflows": ["CI", "Branch screenshots"]} (default both).
 # Note: workflow_run only works from the default branch.
 name: retry-no-runner
 on:
@@ -26,8 +26,8 @@ jobs:
           RUN: ${{ github.event.workflow_run.id }}
           NAME: ${{ github.event.workflow_run.name }}
         run: |
-          watch='["CI"]'
-          [ ! -f .controlroom/ci.json ] || watch=$(jq -c '.retry_workflows // ["CI"]' .controlroom/ci.json)
+          watch='["CI","Branch screenshots"]'
+          [ ! -f .controlroom/ci.json ] || watch=$(jq -c '.retry_workflows // ["CI","Branch screenshots"]' .controlroom/ci.json)
           printf '%s' "$watch" | jq -e --arg n "$NAME" 'index($n)' >/dev/null || { echo "Not a watched workflow: $NAME"; exit 0; }
           # Failed jobs; a step "ran" if its conclusion is success, failure or cancelled.
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.conclusion == "failure")]')
