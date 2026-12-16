@@ -41,6 +41,7 @@ The rules below are what Controlroom installs and enforces in repositories that 
 - MCP integrations: new ones use Cloudflare Code Mode by default (MCP server stays underneath); plain MCP is fine for 1-3 simple tools if the pull request says why; the pull request states roughly how many tokens are saved. See `templates/AGENTS.workflow.md`.
 - Post-merge update: a merged pull request labelled `follow-up` (or with the ticked box "Needs follow-up") adds a line to the one rolling issue `Post-merge updates`; the agent updates rules, memory and docs in one follow-up pull request per release (`Post-merge: ...`) with a version bump and `changes/` fragment, never directly on a protected branch, and never changing owner-decided rules without agreement. See `templates/AGENTS.workflow.md`.
 - A CI job that never got a runner is re-run automatically, up to 3 times. A real failure is never re-run.
+- Steps only a person can do after a release are listed in `.controlroom/release-steps.json`. Merging the release opens one issue with a direct link for each.
 - Discuss with the owner before changing these rules.
 - Required settings: default branch `main` (the release branch; pull requests still target `dev`); protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
 

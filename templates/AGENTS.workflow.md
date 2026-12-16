@@ -23,6 +23,10 @@
 - A CI job that never got a runner is re-run automatically, up to 3 times
   (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
   `["CI"]`). A real failure is never re-run.
+- Steps only a person can do after a release are listed in
+  `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
+  edited by the owner; `## Project` stays untouched). Merging the release
+  opens one issue with a direct link for each (`release-steps`).
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
   (or a preview link). The pull request body starts with a `Test here`

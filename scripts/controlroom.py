@@ -149,7 +149,8 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
-SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n'}
+SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n',
+         ".controlroom/release-steps.json": '{"steps": []}\n'}
 
 
 def install(target, config, adopt=False):
