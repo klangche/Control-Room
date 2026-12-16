@@ -348,6 +348,39 @@ def parity(rs):
     print(f"Parity passed: Controlroom {VERSION} covers repo-starter {version}."); return 0
 
 
+def check_update(target, upstream):
+    """Zero-token update check (no AI). Returns (flagged, markdown report).
+    Flags a newer minor/major version, or changed rule files (core, selected philosophies,
+    the workflow text in AGENTS.md, design/PHILOSOPHY.md). Patch-only changes are ignored."""
+    target, upstream = Path(target), Path(upstream)
+    lp = target / ".controlroom.lock"
+    if not lp.exists() or not (upstream / "MANIFEST.txt").is_file(): return False, ""
+    lock = json.loads(lp.read_text(encoding="utf-8")); files = lock.get("files", {})
+    have = str(lock.get("version", "0.0.0")); new, _ = manifest(upstream)
+    key = lambda v: [int(x) for x in re.findall(r"\d+", v)[:3]] + [0, 0, 0]
+    a, b = key(have)[:3], key(new)[:3]
+    kind = "major" if b[0] > a[0] else "minor" if b[:2] > a[:2] else "patch" if b > a else ""
+    if not kind: return False, ""
+    changed = []
+    cfg = lock.get("config", {}).get("philosophies", [])
+    for folder in ("core", "philosophies"):
+        for src in sorted((upstream / folder).rglob("*.md")):
+            if folder == "philosophies" and src.parent.name not in ["repo-starter"] + cfg: continue
+            rel = (Path(".controlroom") / src.relative_to(upstream)).as_posix()
+            if files.get(rel) != sha(src): changed.append(rel)
+    ph = "design/PHILOSOPHY.md"
+    if (upstream / ph).is_file() and ph in files and files[ph] != sha(upstream / ph): changed.append(ph)
+    agents, wf = target / "AGENTS.md", upstream / "templates/AGENTS.workflow.md"
+    if agents.is_file() and wf.is_file() and wf.read_text(encoding="utf-8").strip() not in agents.read_text(encoding="utf-8"):
+        changed.append("AGENTS.md (workflow rules)")
+    if kind == "patch" and not changed: return False, ""
+    lines = [f"Controlroom {new} is available (installed: {have}, {kind} update).", ""]
+    if changed: lines += ["Rules or philosophy text changed:"] + [f"- `{c}`" for c in changed] + [""]
+    lines += ["To update, tell your AI: `update controlroom`. Until then nothing changes and no tokens are used.",
+              "", "_Posted by the `update-check` workflow (no AI). It keeps this one issue current._"]
+    return True, "\n".join(lines) + "\n"
+
+
 def package(output):
     out = Path(output); out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -388,6 +421,27 @@ def english_only_check():
     assert not bad, "Non-English text found (Controlroom is English-only): " + ", ".join(bad)
 
 
+def update_check_test(t):
+    """check-update: silent when current, silent for patch-only, flags minor and rule changes."""
+    with tempfile.TemporaryDirectory() as d:
+        up = Path(d)
+        for rel in ("MANIFEST.txt", "templates/AGENTS.workflow.md", "design/PHILOSOPHY.md"):
+            (up / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(ROOT / rel, up / rel)
+        for folder in ("core", "philosophies"): shutil.copytree(ROOT / folder, up / folder)
+        assert check_update(t, up) == (False, ""), "same version must not be flagged"
+        man = (up / "MANIFEST.txt").read_text(encoding="utf-8"); x, y, z = VERSION.split(".")
+        def bump(v): (up / "MANIFEST.txt").write_text(man.replace(f"# version {VERSION}", f"# version {v}", 1), encoding="utf-8")
+        bump(f"{x}.{y}.{int(z) + 1}")
+        assert check_update(t, up)[0] is False, "patch-only must not be flagged"
+        (up / "core/00-language.md").write_text("new rule\n", encoding="utf-8")
+        flagged, report = check_update(t, up)
+        assert flagged and ".controlroom/core/00-language.md" in report, "changed rule file must be flagged"
+        shutil.copy2(ROOT / "core/00-language.md", up / "core/00-language.md")
+        bump(f"{x}.{int(y) + 1}.0")
+        flagged, report = check_update(t, up)
+        assert flagged and "minor update" in report and "update controlroom" in report
+
+
 def self_test():
     english_only_check()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
@@ -400,6 +454,7 @@ def self_test():
         agents = (t / "AGENTS.md").read_text(encoding="utf-8")
         assert "> Use tabs." in project_section(agents), "pre-existing CLAUDE.md rules were not moved under Project"
         assert validate(t) == 0
+        update_check_test(t)
         assert (t / "scripts/controlroom.py").is_file(), "update must install scripts/controlroom.py"
         for cmd in ("version", "validate", "release-check"):
             r = subprocess.run([sys.executable, str(t / "scripts/controlroom.py"), cmd, str(t)] if cmd != "version" else [sys.executable, str(t / "scripts/controlroom.py"), cmd], capture_output=True, text=True)
@@ -447,6 +502,7 @@ def main():
     p = sub.add_parser("release-check", help="release stop: exit 3 when too many Added changes wait for release"); p.add_argument("target", nargs="?", default=".")
     p = sub.add_parser("validate"); p.add_argument("target")
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
+    p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
     sub.add_parser("self-test")
     sub.add_parser("version")
@@ -466,6 +522,8 @@ def main():
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
+    elif a.cmd == "check-update":
+        flagged, report = check_update(a.target, a.upstream); print(report, end=""); raise SystemExit(10 if flagged else 0)
     elif a.cmd == "package": package(a.output)
     elif a.cmd == "self-test": self_test()
     elif a.cmd == "version": print(VERSION)
