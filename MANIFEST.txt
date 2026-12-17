@@ -31,6 +31,7 @@ GEMINI.md
 .claude/skills/ponytail/SKILL.md
 .claude/skills/laconic/SKILL.md
 .claude/skills/handoff/SKILL.md
+.claude/skills/pr-rules/SKILL.md
 .claude/skills/grill-me/SKILL.md
 .claude/skills/to-tickets/SKILL.md
 .claude/skills/writing-for-agents/SKILL.md
