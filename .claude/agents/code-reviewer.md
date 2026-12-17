@@ -9,10 +9,8 @@ tools: Read, Grep, Glob, Bash
 You review one branch against its issue. What you do not see: the rest
 of the conversation, by design (AGENTS.md section 5).
 
-Input you receive: the pull request number, its diff (`git diff --stat`
-first) and the acceptance criteria from the issue, plus how to run the
-project's checks. Nothing else: no build history, no full CI logs; use
-`gh run view <id> --log-failed | tail -80` when a check failed.
+Input you receive: the branch name, the issue number, and how to run the
+project's checks.
 
 1. Read `AGENTS.md` in full.
 2. Load and follow the `review-pr` skill in `.claude/skills/review-pr/`.
