@@ -30,25 +30,15 @@ The rules below are what Controlroom installs and enforces in repositories that 
 ### Pull request rules for installing repositories
 Kept in the `pr-rules` skill (`.claude/skills/pr-rules/SKILL.md`) and loaded only when a pull request is opened, updated or reviewed, or when working without git. Read it before any pull request work. The installed text is `templates/AGENTS.workflow.md`.
 
+Discuss with the owner before changing these rules.
+
 ## Token budget
-- One thread or session per task or pull request. Start fresh or `/clear` between them.
-- Keep `AGENTS.md`, `CLAUDE.md` and skill descriptions small: they are read on every turn. Put long or situational rules in a skill.
-- Never put full CI logs, full diffs or big files in context. Use `grep` or a targeted read.
-- Give subagents a narrow brief (the issue, the diff range, the question), not the full history.
-- Compact earlier in long threads, and hand off near 60% of the context budget (`handoff` skill).
-
-## Project` is only the fallback. History is never rewritten. Without git, the changelog line names both. See `templates/AGENTS.workflow.md`.
-- README: when a pull request adds or changes a feature, ask "Rework the README (recommended)" or "Leave it", and keep the standard badge block at the top of the README (release, beta, release build, downloads, platforms, stack, last commit, license, store, links). See `templates/AGENTS.workflow.md`.
-- Discuss with the owner before changing these rules.
-- Required settings: default branch `main` (the release branch; pull requests still target `dev`); protection on `dev` and `main` requiring the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
-
-### Without git (AI chat, no repository)
-In an installing project without git, the same rules apply in an equivalent form:
-- Every change is one numbered version of the file (`name.v3.md`); the previous version is kept, never overwritten. Rolling back means restoring a kept version.
-- Show the test link or file first, together with the version.
-- Each version carries a version number and a changelog line (what changed, what was tested, what was not).
-- Stay on one stable version until the owner approves the next; announce which versions depend on which.
-- Before replacing anything, say what will change and how to roll it back.
+The rules are in `core/40-context-budget.md` and apply here too. In short:
+- One issue, one session: hand off (`handoff` skill) when a pull request is opened, then start fresh or `/clear`.
+- Small tool output: `--log-failed | tail -80`, `git diff --stat` first, `grep` or a line range before a full read, no generated files or lockfiles.
+- Subagents get a narrow brief (pull request, diff, acceptance criteria).
+- Rare rules live in skills. `self-test` caps `AGENTS.md` and the generated canon so they cannot grow back.
+- Pull request bodies end with `Tokens: ~X (ccusage)` when measured.
 
 ## Project
 - Owner: Linus <12443831+klangche@users.noreply.github.com>

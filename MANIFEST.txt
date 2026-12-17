@@ -32,6 +32,11 @@ GEMINI.md
 .claude/skills/laconic/SKILL.md
 .claude/skills/handoff/SKILL.md
 .claude/skills/pr-rules/SKILL.md
+.claude/skills/pr-artifacts/SKILL.md
+.claude/skills/release-flow/SKILL.md
+.claude/skills/focus-mode/SKILL.md
+.claude/skills/mcp-code-mode/SKILL.md
+.claude/skills/readme-badges/SKILL.md
 .claude/skills/grill-me/SKILL.md
 .claude/skills/to-tickets/SKILL.md
 .claude/skills/writing-for-agents/SKILL.md

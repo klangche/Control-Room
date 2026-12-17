@@ -1,23 +1,62 @@
 ---
 name: pr-rules
-description: Pull request, branch, version, test-link, screenshot and no-git rules that Controlroom enforces in installing repos. Use when opening, updating or reviewing a pull request, or working without git.
+description: Pull request mechanics: CI retry, release steps, branch deletion, branch targets, owner-only steps issue, no-git versioning. Use when opening, updating or reviewing a pull request, or working without git.
 ---
-# Pull request rules for installing repositories
-- Every pull request targets `dev`. `dev` merges to `main` only at release. Never push to `main` or `dev`.
-- Open it ready for review, never as a draft. Mark it ready only after the mandatory checks are green.
-- Rebase on `dev` and resolve conflicts before handing over.
-- One pull request per change, no side changes.
-- Every pull request adds a `changes/` fragment and never edits the version. The fragment declares the bump (`Bump: major|minor|patch`; default: `Breaking: yes` = major, `Type: Added` = minor, else patch). The `version` workflow (no AI) computes the next version after merge from the new fragments, commits `Version X.Y.Z` and tags `vX.Y.Z` (or opens a `Version X.Y.Z` pull request where the branch is protected). The version file is named in `.controlroom/version.json`; empty means off. Rollback: revert the version commit.
-- The body states what was tested and what was not.
-- Testable before merge: if the owner should try the change (an app), CI runs on `pull_request` and uploads build artifacts. The body starts with a `Test here` section linking them (the Actions run's artifacts or a preview link), updated when CI finishes; mark ready only after that. If no artifact can be made, say why at the top and explain how to test. The owner never has to merge just to test.
-- Unsigned installer artifacts (`.msix`, `.msi`, `.exe`, `.dmg`, `.pkg` and similar): Chrome Safe Browsing may flag them as malware although they are clean. Triage first: did the build script, manifest, dependencies or third-party actions change since the last clean release, is the size about the same, is anything unexpected inside? If anything differs, treat it as real. Never tell people to download them in a browser: the `Test here` section gives `gh run download <run-id> -R <owner>/<repo> -n <artifact>` plus the SHA-256 (other artifacts keep the browser link). Prefer a signed package when a certificate exists. CI prints the SHA-256 of every artifact in the run summary. If a browser warns anyway: verify the hash, use Keep in the download list, report the false positive (https://safebrowsing.google.com/safebrowsing/report_error/, https://www.microsoft.com/wdsi/filesubmission). Never rename, password-zip or obfuscate the file to dodge the warning. See `templates/AGENTS.workflow.md`.
-- Screenshots: a pull request with a graphical change shows the changed views next to the integration branch's, as set by `type` in `.controlroom/screenshots.json` (`app`, `web`, `url`, `cli`, `none`, `custom`). The `pr-screenshots` workflow stores them on a `screenshots` branch and comments once, updated in place. The PR body says which type, or why none. A project with no visual output sets `none`. If CI cannot run (e.g. plain AI chat without git), the agent captures and shows the screenshots itself. See `templates/AGENTS.workflow.md`.
-- When several pull requests are open, tell the owner the merge order and what depends on what. Write `after #N` in the body for each pull request that must merge first; the `merge-order` check enforces it.
-- Focus mode: at most one to two tasks in progress; new ideas go to the idea bank (GitHub issues labelled `idea`, or `IDEABANK.md` without git) with date and source. Review it at each release and when a task finishes: merge duplicates, suggest combining, suggest issues. Ask "Finish current work (recommended)" or "Prioritize the idea". See `templates/AGENTS.workflow.md`.
-- MCP integrations: new ones use Cloudflare Code Mode by default (MCP server stays underneath); plain MCP is fine for 1-3 simple tools if the pull request says why; the pull request states roughly how many tokens are saved. See `templates/AGENTS.workflow.md`.
-- Post-merge update: a merged pull request labelled `follow-up` (or with the ticked box "Needs follow-up") adds a line to the one rolling issue `Post-merge updates`; the agent updates rules, memory and docs in one follow-up pull request per release (`Post-merge: ...`) with a `changes/` fragment, never directly on a protected branch, and never changing owner-decided rules without agreement. See `templates/AGENTS.workflow.md`.
-- A CI job that never got a runner is re-run automatically, up to 3 times. A real failure is never re-run.
-- Steps only a person can do after a release are listed in `.controlroom/release-steps.json`. Merging the release opens one issue with a direct link for each.
-- Head branches are deleted automatically after merge (repository setting, listed with a direct link in the owner steps issue). Never delete `main`, `dev` or the release branch.
-- Data formats that others read (database, config, export) have a version `MAJOR.MINOR`: an addition old readers can ignore is a minor version; a removal, rename or change of meaning is a new major in a new folder, with a migration. See `templates/AGENTS.workflow.md`.
-- Commit credit: whoever orchestrates the work (the requester driving the session) is the commit author and the AI is a `Co-authored-by` trailer; `Owner:` in `
+# Pull request rules (details)
+
+The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change is testable or graphical.
+
+- A CI job that never got a runner is re-run automatically, up to 3 times
+  (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
+  `["CI"]`). A real failure is never re-run.
+- Steps only a person can do after a release are listed in
+  `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
+  edited by the owner; `## Project` stays untouched). Merging the release
+  opens one issue with a direct link for each (`release-steps`).
+- Head branches are deleted automatically after merge: a repository setting
+  (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
+  delete head branches"). The owner steps issue lists it as a checkbox with
+  this link. Never delete `main`, `dev` or the release branch.
+- Without git (AI chat): keep numbered versions with a changelog line and
+  never overwrite the previous one, so a rollback is always possible. Show
+  the test link or file first, together with the version.
+- The agent does the work (default branch = release branch, all pull requests
+  target the integration branch, protection on integration and release branch
+  requiring CI); the owner only approves. If impossible, guide and verify
+  through the API.
+- Setup step 3 above is amended: create the integration branch if it is
+  missing, but the default branch stays the release branch (`main`). The
+  default branch is what visitors, clones and the README reach; the
+  integration branch is where work and betas happen.
+- GitHub closes "Closes #N" issues only on a merge to the default branch. The
+  `close-issues` workflow closes them on a merge to the integration branch.
+- The `pr-target` workflow fails a pull request to the release branch unless
+  it comes from the integration branch (the release) or is named `hotfix/...`.
+  If it fails, change the base to the integration branch.
+- Owner-only steps (repository settings, protection, default branch, secrets)
+  always become one issue (label `documentation`), and the pull request links
+  it. The issue is a foolproof guide, in English. Every step has: a direct
+  link to the exact settings page; numbered clicks, each naming the button or
+  field as it is written on screen; the exact text to type and the exact
+  option to pick; what NOT to tick; and how to see that it worked. Before
+  opening it, the agent checks through the API what is already done and marks
+  those steps "done (checked)". What it cannot check is marked "could not be
+  checked". The issue ends with "Done when ...". Never write only "go to
+  Settings". `python scripts/controlroom.py update` prints the guide with
+  `OWNER/REPO`, branch names and check names filled in from the repository.
+  When the owner says the steps are done, the agent runs
+  `python scripts/controlroom.py owner-steps` (exit 0 = every checkable step is
+  done), updates each step's state in the issue, and closes the issue when
+  all checkable steps pass; a step that cannot be checked is asked once.
+
+The pull request body ends with a line `Tokens: ~X (ccusage)` when the owner uses ccusage (free, open source, reads local Claude Code logs), so tokens per pull request can be compared.
+
+## Without git (AI chat, no repository)
+- Every change is one numbered version of the file (`name.v3.md`); the previous version is kept, never overwritten. Rolling back means restoring a kept version.
+- Show the test link or file first, together with the version.
+- Each version carries a version number and a changelog line (what changed, what was tested, what was not).
+- Stay on one stable version until the owner approves the next; announce which versions depend on which.
+- Before replacing anything, say what will change and how to roll it back.
+
+## Required settings
+- Default branch is the release branch; protection on the integration and release branches requires the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
