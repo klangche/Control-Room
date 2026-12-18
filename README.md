@@ -42,11 +42,56 @@ python scripts/controlroom.py uninstall TARGET
 - **Screenshots for any project.** `.controlroom/screenshots.json` sets one `type`: `app` (each target's command on its own OS writes a PNG to `$OUT`), `web` (build, start, Playwright), `url` (Playwright against a preview URL), `cli` (terminal output as text), `none` (no visual output) or `custom` (the repo keeps its own flow). Pushes to the integration and release branch store baselines on a `screenshots` branch; one comment per pull request, updated in place, shows the shots next to the baseline. Fork pull requests are skipped, closed ones are removed, the branch keeps at most 30 pull request folders and 100 commits, and `only_if_changed` skips docs-only changes. Needs Actions write permission. Without the file nothing runs; `update controlroom` asks once whether to write `custom` (the repo keeps its own flow, untouched) or `none`.
 - **Focus mode.** At most one or two tasks in progress; new ideas go to an idea bank and are reviewed at release.
 - **Context budget.** The installed `AGENTS.md` stays small: the pull request details, release flow, focus mode, MCP and README rules are on-demand skills (only their descriptions are always loaded), and `self-test` caps the size. A core rule asks for one issue per session with a handoff, small tool output, narrow subagent briefs and a `Tokens: ~X (ccusage)` line in pull request bodies.
-- **Skills and review.** Portable skills for planning, grilling a plan, tickets, TDD, debugging, review, handoff, pull request, release, focus, MCP and README rules (loaded only when needed), diagrams, ICM structure, security check, design and document conversion, plus an independent `code-reviewer` subagent. The design skills include motion rules and a no-emojis rule (icons and symbols are allowed).
+- **Skills and review.** Portable skills (listed under [Skills](#skills), loaded only when needed) plus an independent `code-reviewer` subagent. The design skills include motion rules and a no-emojis rule (icons and symbols are allowed).
 - **README upkeep.** When a pull request adds or changes a feature, the agent asks whether to rework the README, and the README always carries a standard badge block (release, beta, release build, downloads, platforms, stack, last commit, license, store, links), adapted per repository. The template is in `templates/AGENTS.workflow.md`.
 - **Owner-step guides.** Steps only the owner can do (default branch, branch ruleset, auto-delete head branches, Actions permissions) become one click-by-click issue with direct links, exact text to type and options to pick or leave unticked. `update` checks each step through the GitHub API and marks it done, open, or could not be checked. `owner-steps` re-verifies them afterwards so the agent can update and close the issue.
 - **Safe lifecycle.** Install, update and uninstall are tracked by a sha256 lock file and never delete or overwrite files the owner edited.
 - **Language.** All repository content is English. The user may talk to the agent in any language.
+
+## Skills
+
+Every skill lives in `.claude/skills/<name>/` and loads only when its description matches the task. Skills added in full from another repository are linked; all others have one line. This list is kept complete: every pull request that adds or changes a skill updates it, and `self-test` fails when one is missing.
+
+**Added in full (linked)**
+
+- [`antialgorithm`](https://github.com/mankidev/antialgorithm) (MIT): stops the safe, average first pick in creative work (names, story, ideas, posters, UI) with seeds and checks.
+
+**Planning and process**
+
+- `planning`: plan a goal or task before any code.
+- `grill-me`: stress-test a plan by interviewing the owner in rounds.
+- `to-tickets`: break an approved plan into issues that declare what blocks them.
+- `focus-mode`: work-in-progress limit and idea bank.
+- `handoff`: write or read a handoff so the next agent starts small.
+- `icm-architect`: structure a process or folder so folders carry the agent architecture.
+
+**Build and quality**
+
+- `ponytail`: the smallest change that fully solves the task.
+- `tdd`: test-driven development for checkable behavior.
+- `debugging`: diagnose before fixing.
+- `review-pr`: review a branch or pull request.
+- `writing-for-agents`: rules for documents agents read.
+- `mcp-code-mode`: rules for adding an MCP integration (Code Mode by default).
+- `security-check`: opt-in security check of the owner's project after a release.
+
+**Pull requests and release**
+
+- `pr-rules`: pull request mechanics, branch targets, CI retry, no-git versioning.
+- `pr-artifacts`: test links, unsigned installer artifacts and screenshots.
+- `release-flow`: release stop, post-merge follow-up and update check.
+- `readme-badges`: README upkeep and the standard badge block.
+
+**Design and documents**
+
+- `apple-design`: interface design in Apple HIG style, tuned for professional tools.
+- `design-system`: palette, corner radii, design card and design layer.
+- `diagrams`: one self-contained HTML diagram styled from the design tokens.
+- `markitdown`: convert PDF, Office, HTML and other documents to Markdown before reading.
+
+**Chat style**
+
+- `laconic`: optional terse replies, only on request.
 
 ## Name and repository
 
@@ -100,6 +145,7 @@ GitHub projects and tips are credited by repository. The rest is the owner's own
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
+- antialgorithm by mankidev (MIT), added in full as `antialgorithm`: https://github.com/mankidev/antialgorithm
 - icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
 - Claude-BugHunter by elementalsouls (MIT, CC BY 4.0), used by security-check: https://github.com/elementalsouls/Claude-BugHunter
 - repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
