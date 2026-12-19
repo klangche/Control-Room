@@ -85,6 +85,7 @@ Every skill lives in `.claude/skills/<name>/` and loads only when its descriptio
 **Design and documents**
 
 - `apple-design`: interface design in Apple HIG style, tuned for professional tools.
+- `glass-ui`: optional Liquid Glass style (blur, rim light, tint) for floating interface surfaces.
 - `design-system`: palette, corner radii, design card and design layer.
 - `diagrams`: one self-contained HTML diagram styled from the design tokens.
 - `markitdown`: convert PDF, Office, HTML and other documents to Markdown before reading.
@@ -144,6 +145,7 @@ GitHub projects and tips are credited by repository. The rest is the owner's own
 - laconic by Gabriel Barberini (MIT): https://github.com/GabrielBarberini/laconic
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
+- rust-glass by MasterKPG (MIT or Apache-2.0), design ideas behind `glass-ui`: https://github.com/MasterKPG/rust-glass
 - mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
 - antialgorithm by mankidev (MIT), added in full as `antialgorithm`: https://github.com/mankidev/antialgorithm
 - icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
