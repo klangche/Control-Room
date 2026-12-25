@@ -86,7 +86,7 @@ Every skill lives in `.claude/skills/<name>/` and loads only when its descriptio
 **Design and documents**
 
 - `apple-design`: interface design in Apple HIG style, tuned for professional tools.
-- `design-system`: palette, corner radii, design card and design layer.
+- `design-system`: palette, corner radii, design card, design layer and opt-in neumorphic light and shadow.
 - `diagrams`: one self-contained HTML diagram styled from the design tokens.
 - `markitdown`: convert PDF, Office, HTML and other documents to Markdown before reading.
 
@@ -148,5 +148,6 @@ GitHub projects and tips are credited by repository. The rest is the owner's own
 - mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
 - antialgorithm by mankidev (MIT), added in full as `antialgorithm`: https://github.com/mankidev/antialgorithm
 - icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
+- ui-neumorphism by AKAspanion (MIT), reference for the opt-in light and depth rules: https://github.com/AKAspanion/ui-neumorphism
 - Claude-BugHunter by elementalsouls (MIT, CC BY 4.0), used by security-check: https://github.com/elementalsouls/Claude-BugHunter
 - repo-starter by klangche, the mandatory base: https://github.com/klangche/repo-starter
