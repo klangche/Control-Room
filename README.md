@@ -32,7 +32,7 @@ python scripts/controlroom.py uninstall TARGET
 ## What it does
 
 - **Philosophies.** Repo-Starter and Controlroom Core are always installed. Engineering, Work, Personal, Writing and Research are optional and chosen at install time.
-- **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost.
+- **One canon.** The generated `AGENTS.md` is what every agent reads. `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin pointers to it. Existing rules in those files are moved under `## Project`, never lost. For GitHub Copilot, install and update also generate `.github/instructions/controlroom.instructions.md` from your chosen philosophies and every skill in `.claude/skills/` (hand-added ones included); keep your own Copilot rules in other files under `.github/instructions/`, which Controlroom never touches.
 - **Pull request workflow.** One change per pull request, opened ready only after checks are green, rebased, with a `changes/` fragment (the version is set automatically after merge, never edited by hand), a statement of what was and was not tested, and the merge order when several are open.
 - **Automatic versions.** A pull request only adds a `changes/` fragment, with an optional `Bump: major|minor|patch|none` line (`none` makes no version and no beta, for docs-only changes). After merge the zero-token `version` workflow computes the next version, commits `Version X.Y.Z` and tags it, so parallel pull requests never conflict on the version. `.controlroom/version.json` names the version file; empty means off.
 - **Zero-token update check.** A scheduled workflow compares the installed version with this repository and keeps one rolling issue when a newer release waits. Tell the agent `update controlroom` (any case, with or without space or hyphen) to apply it.
@@ -53,10 +53,6 @@ python scripts/controlroom.py uninstall TARGET
 
 Every skill lives in `.claude/skills/<name>/` and loads only when its description matches the task. Skills added in full from another repository are linked; all others have one line. This list is kept complete: every pull request that adds or changes a skill updates it, and `self-test` fails when one is missing. Install and update also generate `.controlroom/FUNCTIONS.md` in the target: the same skills as a name-and-description table (for example "grill me"), never auto-loaded, so it costs no tokens.
 
-**Added in full (linked)**
-
-- [`antialgorithm`](https://github.com/mankidev/antialgorithm) (MIT): stops the safe, average first pick in creative work (names, story, ideas, posters, UI) with seeds and checks.
-
 **Planning and process**
 
 - `planning`: plan a goal or task before any code.
@@ -75,10 +71,11 @@ Every skill lives in `.claude/skills/<name>/` and loads only when its descriptio
 - `writing-for-agents`: rules for documents agents read.
 - `mcp-code-mode`: rules for adding an MCP integration (Code Mode by default).
 - `security-check`: opt-in security check of the owner's project after a release.
+- `instruction-audit`: opt-in audit of existing AI instructions (clashes, duplicates, old rules) offered after install, update or a model change.
 
 **Pull requests and release**
 
-- `pr-rules`: pull request mechanics, branch targets, CI retry, no-git versioning.
+- `pr-rules`: pull request mechanics, branch targets, CI retry, no-git versioning, when to use the `critical` label.
 - `pr-artifacts`: test links, unsigned installer artifacts and screenshots.
 - `release-flow`: release stop, post-merge follow-up and update check.
 - `readme-badges`: README upkeep and the standard badge block.
@@ -146,7 +143,7 @@ GitHub projects and tips are credited by repository. The rest is the owner's own
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
-- antialgorithm by mankidev (MIT), added in full as `antialgorithm`: https://github.com/mankidev/antialgorithm
+- antialgorithm by mankidev (MIT), optional, not bundled; install it separately if you want it: https://github.com/mankidev/antialgorithm
 - icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
 - ui-neumorphism by AKAspanion (MIT), reference for the opt-in light and depth rules: https://github.com/AKAspanion/ui-neumorphism
 - Claude-BugHunter by elementalsouls (MIT, CC BY 4.0), used by security-check: https://github.com/elementalsouls/Claude-BugHunter

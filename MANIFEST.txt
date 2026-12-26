@@ -1,4 +1,4 @@
-# version 3.39.0
+# version 3.40.0
 # Controlroom - files installed into a target repository and owned by
 # Controlroom. Line 1 is the version (SemVer; major = an update may need
 # owner action). Successor of repo-starter 2.1.0: every repo-starter
@@ -14,6 +14,7 @@ GEMINI.md
 .github/ISSUE_TEMPLATE/plan.yml
 .github/workflows/close-issues.yml
 .github/workflows/labels.yml
+.github/workflows/labels-extra.yml
 .github/workflows/merge-order-recheck.yml
 .github/workflows/merge-order.yml
 .github/workflows/pr-screenshots.yml
@@ -44,17 +45,9 @@ GEMINI.md
 .claude/skills/apple-design/SKILL.md
 .claude/skills/design-system/SKILL.md
 .claude/skills/security-check/SKILL.md
+.claude/skills/instruction-audit/SKILL.md
 .claude/skills/icm-architect/SKILL.md
 .claude/skills/diagrams/SKILL.md
-.claude/skills/antialgorithm/SKILL.md
-.claude/skills/antialgorithm/visuals.md
-.claude/skills/antialgorithm/LICENSE
-.claude/skills/antialgorithm/scripts/check.py
-.claude/skills/antialgorithm/scripts/history.py
-.claude/skills/antialgorithm/scripts/moves.py
-.claude/skills/antialgorithm/scripts/rough.py
-.claude/skills/antialgorithm/scripts/seed.py
-.claude/skills/antialgorithm/scripts/pyproject.toml
 design/palette.py
 design/PHILOSOPHY.md
 scripts/controlroom.py
