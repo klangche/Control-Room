@@ -217,7 +217,9 @@ def functions_md(skills):
     rows = []
     for rel, data in sorted(skills.items()):
         m = re.match(r"---\nname: (.+)\ndescription: (.+)\n", data.decode("utf-8"))
-        if m: rows.append(f"| `{m[1].strip()}` | {re.split(r'(?<=[.])\s', m[2].strip())[0]} |")
+        if m:
+            first = re.split(r"(?<=[.])\s", m[2].strip())[0]
+            rows.append(f"| `{m[1].strip()}` | {first} |")
     return ("# Controlroom functions\n\nGenerated at install and update from the installed skills. Do not edit. Never loaded automatically: open it when you want to know what to ask for.\n\n"
             "Say the name (for example \"grill me\") or just describe the task; the agent loads the skill only when needed.\n\n| Function | What it does |\n|---|---|\n" + "\n".join(rows) + "\n")
 
