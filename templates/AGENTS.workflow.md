@@ -18,8 +18,8 @@
   (`Integration branch:`). If none is set, target `main`. The integration
   branch merges to the release branch (`Release branch:`, default `main`)
   at release. Never hard-code a branch name; read it from `## Project`.
-- Open it ready, never draft, and only after the mandatory checks are green.
-- Rebase on the integration branch and resolve conflicts before handoff. One change per pull
+- Open it ready, never draft. Tell the owner to merge only when the mandatory checks are green.
+- Merge the integration branch into your branch (no rebase, no force push) and resolve conflicts before handoff. One change per pull
   request. Add a fragment (never edit the version). State what was tested and
   what was not. With several open pull requests, state the merge order.
 - Merge order is enforced: write `after #N` (or `depends on #N`) in the body
