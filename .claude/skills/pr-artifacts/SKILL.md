@@ -71,7 +71,9 @@ description: Test links, unsigned installer artifacts, screenshots and skipping 
      reports a job skipped by `if` as success, so a required check passes.
      A workflow skipped by a path or branch filter reports nothing, the
      required check stays pending, and the pull request cannot merge.
-  2. Let one small job decide what to run. If it fails, run everything.
+  2. Let one small job decide what to run. If it fails, run everything:
+     a job that needs it must use `if: always() && ...`, because a job
+     skipped only since its `needs` job failed can pass a required check.
   3. Take pictures in the job that already built the app, not in a second
      runner. Run expensive runners (macOS first) only for what only they
      can show or break.
