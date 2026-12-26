@@ -860,6 +860,12 @@ def screenshots_selftest():
         assert run(app, BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "pr", "an unknown file must take pictures"
         assert run(dict(app, ignore=["src/**"]), BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "skip", "ignore adds to the defaults"
         assert run(app, EVENT_NAME="push", REF_NAME="main", BEFORE_SHA=a, HEAD_SHA=b)[1]["mode"] == "baseline", "baselines always refresh"
+        mot = dict(app, motion={"when": ["**/*Motion*"], "fps": 20})
+        assert run(app, BASE_SHA=a, HEAD_SHA=c)[1]["motion"] == "false", "no motion setting: no motion"
+        assert run(mot, BASE_SHA=a, HEAD_SHA=c)[1]["motion"] == "false", "no matching file: no motion"
+        (t / "src/FadeMotion.cs").write_text("m"); g("add", "."); g("commit", "-qm", "4"); d4 = g("rev-parse", "HEAD").stdout.decode().strip()
+        o = run(mot, BASE_SHA=c, HEAD_SHA=d4)[1]; assert o["motion"] == "true" and o["fps"] == "20", "a changed motion file must record motion"
+        assert run(dict(app, motion=True), BASE_SHA=a, HEAD_SHA=c)[1]["motion"] == "true", "motion without when records for every picture run"
         # Comment: unchanged and changed shots.
         (t / "n").mkdir(); (t / "o").mkdir()
         for f, new, old in (("same.png", b"1", b"1"), ("diff.png", b"2", b"3")): (t / "n" / f).write_bytes(new); (t / "o" / f).write_bytes(old)
