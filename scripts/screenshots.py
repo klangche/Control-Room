@@ -43,7 +43,7 @@ def changed_files(event, base, head):
 
 
 def plan(env):
-    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "reason": ""}
+    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "motion": "false", "fps": "25", "reason": ""}
 
     def skip(reason):
         out["mode"] = "skip"; out["reason"] = reason; return out
@@ -91,7 +91,12 @@ def plan(env):
             if not url: return skip("type url: baselines need baseline_url; no baseline shot taken")
             out["url"] = url
         if not out["url"]: raise SystemExit(f"screenshots.json: type {typ} needs a url")
-    out["reason"] = f"{out['mode']} shots, type {typ}"
+    mo = cfg.get("motion")
+    if mo and typ == "app" and out["mode"] == "pr":  # costs nothing unless a target has motion configured
+        trig = mo.get("when") if isinstance(mo, dict) else None
+        if not trig or files is None or any(glob_match(f, p) for f in files for p in trig):
+            out["motion"] = "true"; out["fps"] = str(int(mo.get("fps", 25)) if isinstance(mo, dict) else 25)
+    out["reason"] = f"{out['mode']} shots, type {typ}" + (", with motion" if out["motion"] == "true" else "")
     return out
 
 
