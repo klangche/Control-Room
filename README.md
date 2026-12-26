@@ -74,7 +74,7 @@ Every skill lives in `.claude/skills/<name>/` and loads only when its descriptio
 
 **Pull requests and release**
 
-- `pr-rules`: pull request mechanics, branch targets, CI retry, no-git versioning.
+- `pr-rules`: pull request mechanics, branch targets, CI retry, no-git versioning, when to use the `critical` label.
 - `pr-artifacts`: test links, unsigned installer artifacts and screenshots.
 - `release-flow`: release stop, post-merge follow-up and update check.
 - `readme-badges`: README upkeep and the standard badge block.

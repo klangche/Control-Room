@@ -60,3 +60,8 @@ The pull request body ends with a line `Tokens: ~X (ccusage)` when the owner use
 
 ## Required settings
 - Default branch is the release branch; protection on the integration and release branches requires the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
+- Extra labels (created by `labels-extra`): `critical`, `idea`, `security`.
+  Add `critical` on top of the type label only when the product is broken for
+  users now, data or security is at risk, or a release is blocked. Everything
+  else is not critical. `idea` and `security` are used by `focus-mode` and
+  `security-check`. A label is missing: create the item anyway, tell the owner.
