@@ -185,9 +185,13 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - No access to issues: put the plan and its checklist in the pull request
   description instead.
 - Never merge. Never approve your own pull request. Never push to `main`
-  or `dev` (except creating or re-creating `dev` from `main`). Never change repository
-  settings, rulesets, label definitions or secrets (except creating
-  missing labels in Setup or Update); applying labels is required. If you pushed to
+  or `dev` (except creating or re-creating `dev` from `main`). Never change
+  repository settings, rulesets, label definitions or secrets, with two
+  exceptions: creating missing labels in Setup or Update, and branch
+  protection and the default branch, which you set only after the owner's
+  clear yes for that specific change (ask first, one change at a time).
+  Without access, give the owner-steps guide instead. Applying labels is
+  required. If you pushed to
   `main`/`dev` by mistake, stop and tell the owner. No force push.
 
 ## 7. Code

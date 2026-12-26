@@ -553,7 +553,16 @@ DELIBERATE_AGENTS = [
   before review.""",
 """  needs a force push. Free of conflicts before handoff, and CI green before
   the owner merges."""),
-("(except creating `dev` in Setup)", "(except creating or re-creating `dev` from `main`)"),
+("""  or `dev` (except creating `dev` in Setup). Never change repository
+  settings, rulesets, label definitions or secrets (except creating
+  missing labels in Setup or Update); applying labels is required. If you pushed to""",
+"""  or `dev` (except creating or re-creating `dev` from `main`). Never change
+  repository settings, rulesets, label definitions or secrets, with two
+  exceptions: creating missing labels in Setup or Update, and branch
+  protection and the default branch, which you set only after the owner's
+  clear yes for that specific change (ask first, one change at a time).
+  Without access, give the owner-steps guide instead. Applying labels is
+  required. If you pushed to"""),
 ]
 DELIBERATE_FILES = {".claude/skills/planning/SKILL.md": [("(branch, draft pull request)", "(branch, ready pull request)")]}
 

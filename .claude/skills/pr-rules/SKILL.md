@@ -24,7 +24,9 @@ The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change
   the test link or file first, together with the version.
 - The agent does the work (default branch = release branch, all pull requests
   target the integration branch, protection on integration and release branch
-  requiring CI); the owner only approves. If impossible, guide and verify
+  requiring CI), but changes the default branch or branch protection only
+  after the owner's clear yes for that specific change; one yes covers one
+  change. The owner only approves. If impossible (no access), guide and verify
   through the API.
 - The default branch is what visitors, clones and the README reach; the
   integration branch is where work and betas happen.
@@ -59,7 +61,7 @@ The pull request body ends with a line `Tokens: ~X (ccusage)` when the owner use
 - Before replacing anything, say what will change and how to roll it back.
 
 ## Required settings
-- Default branch is the release branch; protection on the integration and release branches requires the CI check. Controlroom sets them for the owner, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
+- Default branch is the release branch; protection on the integration and release branches requires the CI check. Controlroom sets them after the owner's clear yes for each change, or guides and verifies read-only: `gh api repos/<owner>/<repo> --jq .default_branch` and `gh api repos/<owner>/<repo>/branches/<branch>/protection --jq .required_status_checks.contexts`.
 - Extra labels (created by `labels-extra`): `critical`, `idea`, `security`.
   Add `critical` on top of the type label only when the product is broken for
   users now, data or security is at risk, or a release is blocked. Everything
