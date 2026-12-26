@@ -77,3 +77,14 @@ description: Test links, unsigned installer artifacts, screenshots and skipping 
   3. Take pictures in the job that already built the app, not in a second
      runner. Run expensive runners (macOS first) only for what only they
      can show or break.
+
+- Motion: a change that moves (animation, fade, slide, loading) gets an
+  animated WebP, anything else a still. Set `"motion": {"when": ["**/*Motion*"],
+  "fps": 25}` in `screenshots.json` (type `app` only; `when` limits it to
+  those paths, and without the setting nothing extra runs). The target's
+  command gets `$MOTION_DIR` and writes `frame-0001.png`, `frame-0002.png`
+  there. It does one unrecorded pass first, forces motion on (system
+  reduced-motion off), and records slowed (8x) so no frame is missed; the
+  workflow plays the frames at real speed, `fps` a second, as
+  `<target>-motion.webp`. Motion is shown, not compared. No frames means no
+  motion picture, never a failed run.
