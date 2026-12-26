@@ -212,6 +212,18 @@ SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI", "Branch screenshots
          ".controlroom/version.json": '{"file": ""}\n'}
 
 
+def functions_md(skills):
+    """Generated list of callable skills (name + first sentence of the description), read from the installed SKILL.md files."""
+    rows = []
+    for rel, data in sorted(skills.items()):
+        m = re.match(r"---\nname: (.+)\ndescription: (.+)\n", data.decode("utf-8"))
+        if m:
+            first = re.split(r"(?<=[.])\s", m[2].strip())[0]
+            rows.append(f"| `{m[1].strip()}` | {first} |")
+    return ("# Controlroom functions\n\nGenerated at install and update from the installed skills. Do not edit. Never loaded automatically: open it when you want to know what to ask for.\n\n"
+            "Say the name (for example \"grill me\") or just describe the task; the agent loads the skill only when needed.\n\n| Function | What it does |\n|---|---|\n" + "\n".join(rows) + "\n")
+
+
 def install(target, config, adopt=False):
     if not MANIFEST: raise SystemExit("This is an installed copy of the script. Run install and update from a Controlroom checkout.")
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
@@ -221,6 +233,7 @@ def install(target, config, adopt=False):
     project = project_section(agents.read_text(encoding="utf-8")) if agents.exists() else None
     # Plan every write first (path -> bytes), so nothing is written when the migration must stop.
     plan = {rel: (ROOT / rel).read_bytes() for rel in MANIFEST if rel != "AGENTS.md"}
+    plan[".controlroom/FUNCTIONS.md"] = functions_md({r: d for r, d in plan.items() if re.fullmatch(r"\.claude/skills/[^/]+/SKILL\.md", r)}).encode("utf-8")
     plan[".controlroom/config.json"] = (json.dumps(config, indent=2) + "\n").encode("utf-8")
     for folder in ("core", "philosophies"):
         for src in (ROOT / folder).rglob("*.md"):
@@ -272,6 +285,7 @@ def install(target, config, adopt=False):
     apply_credit(target, config)
     if legacy: (target / ".repo-starter.lock").rename(target / ".repo-starter.lock.migrated")
     print(f"Controlroom {VERSION}: installed {len(plan)} files. Philosophies: {', '.join(config['philosophies']) or 'core only'}")
+    print("Tell the owner: what Controlroom can do is listed in .controlroom/FUNCTIONS.md (say e.g. \"grill me\").")
     print("Next: offer the instruction audit once (skill `instruction-audit`): clashes, overlaps and old rules in existing AI instructions. Read-only; change nothing without a yes.")
     if old_version and old_version != VERSION:
         print(f"What changed: {old_version} -> {VERSION}" + (" (MAJOR: read the notes in the pull request before relying on it)" if old_version.split(".")[0] != VERSION.split(".")[0] else ""))
@@ -913,6 +927,8 @@ def self_test():
         agents = (t / "AGENTS.md").read_text(encoding="utf-8")
         assert "> Use tabs." in project_section(agents), "pre-existing CLAUDE.md rules were not moved under Project"
         assert validate(t) == 0
+        fn = (t / ".controlroom/FUNCTIONS.md").read_text(encoding="utf-8")
+        assert "| `grill-me` | Stress-test" in fn and fn.count("| `") == len(list((t / ".claude/skills").glob("*/SKILL.md"))), "FUNCTIONS.md must list every installed skill"
         update_check_test(t)
         cop = t / ".github/instructions/controlroom.instructions.md"
         assert "engineering, work" in cop.read_text(encoding="utf-8") and "skills/ponytail/SKILL.md" in cop.read_text(encoding="utf-8"), "generated Copilot file missing choices or skills"

@@ -51,7 +51,7 @@ python scripts/controlroom.py uninstall TARGET
 
 ## Skills
 
-Every skill lives in `.claude/skills/<name>/` and loads only when its description matches the task. Skills added in full from another repository are linked; all others have one line. This list is kept complete: every pull request that adds or changes a skill updates it, and `self-test` fails when one is missing.
+Every skill lives in `.claude/skills/<name>/` and loads only when its description matches the task. Skills added in full from another repository are linked; all others have one line. This list is kept complete: every pull request that adds or changes a skill updates it, and `self-test` fails when one is missing. Install and update also generate `.controlroom/FUNCTIONS.md` in the target: the same skills as a name-and-description table (for example "grill me"), never auto-loaded, so it costs no tokens.
 
 **Planning and process**
 
