@@ -81,6 +81,17 @@ Same result as the script, for agents that can only read and write files:
    "Controlroom", `version`, `config`, and `files` mapping every written
    path to its sha256. For `AGENTS.md`, hash only the text above `## Project`.
 7. Then follow the Setup command in the new `AGENTS.md`.
+8. Offer the instruction audit (see below).
+
+## After install or update: offer the audit
+
+When install or update has finished, follow the `instruction-audit` skill
+(`.claude/skills/instruction-audit/SKILL.md`): offer once, with clickable
+choices ("Run now" / "Not now"), a short read-only check of existing AI
+instructions for clashes, overlaps and old rules. Change nothing without a
+yes. Offer it again when the AI model changes (one small read of
+`.controlroom/audit.json`, silent when the model is unknown or unchanged).
+It works in a repository, a plain AI chat and any agent.
 
 ## Migrating from repo-starter
 

@@ -272,6 +272,7 @@ def install(target, config, adopt=False):
     apply_credit(target, config)
     if legacy: (target / ".repo-starter.lock").rename(target / ".repo-starter.lock.migrated")
     print(f"Controlroom {VERSION}: installed {len(plan)} files. Philosophies: {', '.join(config['philosophies']) or 'core only'}")
+    print("Next: offer the instruction audit once (skill `instruction-audit`): clashes, overlaps and old rules in existing AI instructions. Read-only; change nothing without a yes.")
     if old_version and old_version != VERSION:
         print(f"What changed: {old_version} -> {VERSION}" + (" (MAJOR: read the notes in the pull request before relying on it)" if old_version.split(".")[0] != VERSION.split(".")[0] else ""))
         for label, names in (("Added", added), ("Updated", updated), ("Removed", stale)):
