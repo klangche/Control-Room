@@ -6,9 +6,11 @@ description: Pull request mechanics: CI retry, release steps, branch deletion, b
 
 The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change is testable or graphical.
 
-- A CI job that never got a runner is re-run automatically, up to 3 times
-  (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
-  `["CI"]`). A real failure is never re-run.
+- A failure caused by GitHub is re-run automatically (`retry-no-runner`,
+  watched workflows in `.controlroom/ci.json`, default `["ci", "Branch
+  screenshots"]`; update regenerates the workflow trigger from it): no runner, up to 3
+  times; lost runner or failed "Set up job" (GitHub's own annotation, never log
+  text), once. Any real build or test failure is never re-run.
 - Steps only a person can do after a release are listed in
   `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
   edited by the owner; `## Project` stays untouched). Merging the release
