@@ -1,7 +1,7 @@
 # Installed by Controlroom. One screenshot flow for every project type, set by
 # .controlroom/screenshots.json (see README): type app, web, url, cli, none or
 # custom. Without the file this does nothing and the PR body says why.
-#   app  each target's `run` on its OS writes $OUT (a .png)
+#   app  each target's `run` on its OS writes $OUT (a .png; stored as lossless .webp)
 #   web  install/build/start/url/paths, Playwright on Linux
 #   url  Playwright against a preview URL (url_template)
 #   cli  each target's `run` prints terminal output, shown as text
@@ -102,6 +102,17 @@ jobs:
           npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
           cd "$GITHUB_WORKSPACE"
           OUT_DIR="$PWD/shots" NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/screenshots-web.js
+      - name: Convert pictures to lossless WebP
+        # Lossless WebP is pixel-identical to PNG and smaller. A runner without cwebp or ImageMagick keeps the PNG.
+        run: |
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            if command -v cwebp >/dev/null; then cwebp -quiet -lossless -z 9 "$f" -o "${f%.png}.webp"
+            elif command -v magick >/dev/null; then magick "$f" -define webp:lossless=true "${f%.png}.webp"
+            elif command -v convert >/dev/null; then convert "$f" -define webp:lossless=true "${f%.png}.webp"
+            else echo "no WebP tool on this runner: keeping $f"; continue; fi
+            [ -s "${f%.png}.webp" ] && rm "$f" || echo "WebP failed: keeping $f"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots-${{ matrix.name }}

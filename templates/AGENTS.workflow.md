@@ -34,7 +34,7 @@
   Renumber all open pull requests when one is added or merges. The
   `merge-order` check fails when the line or the title tag is missing or
   they disagree.
-- Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers and screenshots.
+- Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers, screenshots and skipping needless runs.
 
 # Rules in skills
 
