@@ -75,6 +75,7 @@ Every skill lives in `.claude/skills/<name>/` and loads only when its descriptio
 - `writing-for-agents`: rules for documents agents read.
 - `mcp-code-mode`: rules for adding an MCP integration (Code Mode by default).
 - `security-check`: opt-in security check of the owner's project after a release.
+- `instruction-audit`: opt-in audit of existing AI instructions (clashes, duplicates, old rules) offered after install, update or a model change.
 
 **Pull requests and release**
 

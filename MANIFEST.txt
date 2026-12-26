@@ -44,6 +44,7 @@ GEMINI.md
 .claude/skills/apple-design/SKILL.md
 .claude/skills/design-system/SKILL.md
 .claude/skills/security-check/SKILL.md
+.claude/skills/instruction-audit/SKILL.md
 .claude/skills/icm-architect/SKILL.md
 .claude/skills/diagrams/SKILL.md
 .claude/skills/antialgorithm/SKILL.md
