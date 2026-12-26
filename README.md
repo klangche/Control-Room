@@ -53,10 +53,6 @@ python scripts/controlroom.py uninstall TARGET
 
 Every skill lives in `.claude/skills/<name>/` and loads only when its description matches the task. Skills added in full from another repository are linked; all others have one line. This list is kept complete: every pull request that adds or changes a skill updates it, and `self-test` fails when one is missing.
 
-**Added in full (linked)**
-
-- [`antialgorithm`](https://github.com/mankidev/antialgorithm) (MIT): stops the safe, average first pick in creative work (names, story, ideas, posters, UI) with seeds and checks.
-
 **Planning and process**
 
 - `planning`: plan a goal or task before any code.
@@ -146,7 +142,7 @@ GitHub projects and tips are credited by repository. The rest is the owner's own
 - MarkItDown by Microsoft (MIT): https://github.com/microsoft/markitdown
 - apple-design-skill by Peilin Wu (MIT): https://github.com/dickwu/apple-design-skill
 - mattpocock/skills by Matt Pocock (MIT), source of grill-me, to-tickets and writing-for-agents: https://github.com/mattpocock/skills
-- antialgorithm by mankidev (MIT), added in full as `antialgorithm`: https://github.com/mankidev/antialgorithm
+- antialgorithm by mankidev (MIT), optional, not bundled; install it separately if you want it: https://github.com/mankidev/antialgorithm
 - icm-architect by RinDig (MIT): https://github.com/RinDig/icm-architect
 - ui-neumorphism by AKAspanion (MIT), reference for the opt-in light and depth rules: https://github.com/AKAspanion/ui-neumorphism
 - Claude-BugHunter by elementalsouls (MIT, CC BY 4.0), used by security-check: https://github.com/elementalsouls/Claude-BugHunter

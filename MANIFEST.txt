@@ -46,15 +46,6 @@ GEMINI.md
 .claude/skills/security-check/SKILL.md
 .claude/skills/icm-architect/SKILL.md
 .claude/skills/diagrams/SKILL.md
-.claude/skills/antialgorithm/SKILL.md
-.claude/skills/antialgorithm/visuals.md
-.claude/skills/antialgorithm/LICENSE
-.claude/skills/antialgorithm/scripts/check.py
-.claude/skills/antialgorithm/scripts/history.py
-.claude/skills/antialgorithm/scripts/moves.py
-.claude/skills/antialgorithm/scripts/rough.py
-.claude/skills/antialgorithm/scripts/seed.py
-.claude/skills/antialgorithm/scripts/pyproject.toml
 design/palette.py
 design/PHILOSOPHY.md
 scripts/controlroom.py
