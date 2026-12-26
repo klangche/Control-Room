@@ -45,7 +45,7 @@ jobs:
             if any(.steps[]?; .conclusion == "success" or .conclusion == "failure" or .conclusion == "cancelled") | not then "none"
             elif ([.steps[] | select(.conclusion == "failure") | .name] | all(. == "Set up job")) then "setup"
             else "real" end)] | @tsv')
-          sig='lost communication with the server|received a shutdown signal|Received request to deprovision|The job was not acquired'
+          sig='lost communication with the server|received a shutdown signal|Received request to deprovision|Error Type: Disconnect'
           retry=none
           while IFS=$'\t' read -r id kind; do
             case "$kind" in
