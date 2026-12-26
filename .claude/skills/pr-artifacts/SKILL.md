@@ -1,6 +1,6 @@
 ---
 name: pr-artifacts
-description: Test links, unsigned installer artifacts and screenshots for pull requests. Use when a pull request has a build, an installer (.msix .msi .exe .dmg .pkg) or a graphical change.
+description: Test links, unsigned installer artifacts, screenshots and skipping needless CI runs for pull requests. Use when a pull request has a build, an installer (.msix .msi .exe .dmg .pkg) or a graphical change, or when CI runs too much.
 ---
 # Test links, installers, screenshots
 
@@ -53,3 +53,25 @@ description: Test links, unsigned installer artifacts and screenshots for pull r
   `web` and `url`, a `paths` entry may be `{"path", "name", "selector",
   "click"}`: `click` opens the view, `selector` crops to it. For `app` and
   `cli`, the target's command writes one shot per changed area.
+
+- Pictures are true and WebP: the real app or site from that commit, with
+  real or realistic data, no mockups, no personal data. A broken picture
+  fails the run. Stills are stored as lossless WebP (the workflow converts
+  Playwright and `$OUT` PNGs when the runner has `cwebp` or ImageMagick;
+  otherwise the PNG stays). `.png`, `.webp` and `.gif` show as pictures.
+  Docs, changelog, `.controlroom/` and files listed in `ignore` in
+  `screenshots.json` take no pictures; any other file does. Baselines on the
+  integration and release branches always refresh.
+
+- No run that cannot change the result: skip a build, test or picture for a
+  change that cannot affect it, and let unknown files start everything.
+  Release pull requests run everything. Cheap governance checks
+  (`readme-check`, `merge-order`, `version-check`) always run.
+  1. Skip with a job-level `if`, never a workflow `paths` filter. GitHub
+     reports a job skipped by `if` as success, so a required check passes.
+     A workflow skipped by a path or branch filter reports nothing, the
+     required check stays pending, and the pull request cannot merge.
+  2. Let one small job decide what to run. If it fails, run everything.
+  3. Take pictures in the job that already built the app, not in a second
+     runner. Run expensive runners (macOS first) only for what only they
+     can show or break.

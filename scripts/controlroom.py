@@ -846,12 +846,16 @@ def screenshots_selftest():
         assert run(gated, **ev)[1]["mode"] == "skip", "docs-only change must skip"
         (t / "src").mkdir(); (t / "src/x.cs").write_text("c"); g("add", "."); g("commit", "-qm", "3"); c = g("rev-parse", "HEAD").stdout.decode().strip()
         assert run(gated, BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "pr", "src change must run"
+        assert run(app, BASE_SHA=a, HEAD_SHA=b)[1]["mode"] == "skip", "docs-only change must take no pictures by default"
+        assert run(app, BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "pr", "an unknown file must take pictures"
+        assert run(dict(app, ignore=["src/**"]), BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "skip", "ignore adds to the defaults"
+        assert run(app, EVENT_NAME="push", REF_NAME="main", BEFORE_SHA=a, HEAD_SHA=b)[1]["mode"] == "baseline", "baselines always refresh"
         # Comment: unchanged and changed shots.
         (t / "n").mkdir(); (t / "o").mkdir()
         for f, new, old in (("same.png", b"1", b"1"), ("diff.png", b"2", b"3")): (t / "n" / f).write_bytes(new); (t / "o" / f).write_bytes(old)
-        (t / "n/new.png").write_bytes(b"4"); (t / "n/cli.txt").write_text("hi")
+        (t / "n/new.png").write_bytes(b"4"); (t / "n/pic.webp").write_bytes(b"5"); (t / "n/cli.txt").write_text("hi")
         text = subprocess.run([sys.executable, "-I", str(script), "comment", "n", "o", "abcdef123", "dev", "http://run", "http://pr", "http://base"], cwd=t, capture_output=True, text=True).stdout
-        assert "unchanged" in text and "http://base/diff.png" in text and "no baseline yet" in text and "Screenshots of abcdef1" in text and "```text" in text, text
+        assert "unchanged" in text and "http://base/diff.png" in text and "no baseline yet" in text and "Screenshots of abcdef1" in text and "```text" in text and "http://pr/pic.webp" in text, text
         # Store branch helper against a local bare remote.
         sh = ROOT / "scripts/screenshots-branch.sh"; bare = t / "remote.git"
         subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
