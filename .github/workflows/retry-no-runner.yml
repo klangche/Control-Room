@@ -6,13 +6,13 @@
 #    Once only. Log text is never searched: a test can print anything.
 # If any failed job is a real failure, the run is not re-run.
 # Workflows to watch: .controlroom/ci.json {"retry_workflows": [...]}, matched
-# case-insensitively. The trigger below lists the default names, because
-# GitHub documents no wildcard for `workflows`; add a custom name to both.
+# case-insensitively. GitHub documents no wildcard for `workflows`, so install
+# and update regenerate the trigger line below from ci.json. Do not edit it.
 # Note: workflow_run only works from the default branch.
 name: retry-no-runner
 on:
   workflow_run:
-    workflows: ["ci", "Branch screenshots"]
+    workflows: ["ci", "CI", "Branch screenshots"]
     types: [completed]
 permissions:
   actions: write

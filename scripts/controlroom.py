@@ -158,6 +158,15 @@ def skill_description(text):
     return d.split(". ")[0].rstrip(".") + "." if d else ""
 
 
+def retry_trigger(data, target):
+    """retry-no-runner trigger: default names plus the owner's .controlroom/ci.json names (GitHub documents no wildcard)."""
+    names = ["ci", "CI", "Branch screenshots"]
+    try: names += json.loads((Path(target) / ".controlroom/ci.json").read_text(encoding="utf-8")).get("retry_workflows", [])
+    except (OSError, ValueError, AttributeError): pass
+    names = list(dict.fromkeys(n for n in names if isinstance(n, str)))
+    return re.sub(rb"(?m)^    workflows: \[.*\]$", ("    workflows: " + json.dumps(names)).encode(), data, count=1)
+
+
 def generate_copilot(config, target, plan):
     """Generated Copilot instructions: selected philosophies plus every skill, including ones the owner added by hand."""
     skills = {}
@@ -252,6 +261,7 @@ def install(target, config, adopt=False):
     if moved:
         project = (project or (ROOT / "templates/PROJECT.md").read_text(encoding="utf-8")).rstrip("\n") + "\n" + "".join(moved)
     plan["AGENTS.md"] = generate_agents(config, project).encode("utf-8")
+    if ".github/workflows/retry-no-runner.yml" in plan: plan[".github/workflows/retry-no-runner.yml"] = retry_trigger(plan[".github/workflows/retry-no-runner.yml"], target)
     plan[".github/instructions/controlroom.instructions.md"] = generate_copilot(config, target, plan).encode("utf-8")
     conflicts = []
     for rel in sorted(plan):

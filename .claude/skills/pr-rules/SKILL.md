@@ -8,7 +8,7 @@ The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change
 
 - A failure caused by GitHub is re-run automatically (`retry-no-runner`,
   watched workflows in `.controlroom/ci.json`, default `["ci", "Branch
-  screenshots"]`, also named in the workflow trigger): no runner, up to 3
+  screenshots"]`; update regenerates the workflow trigger from it): no runner, up to 3
   times; lost runner or failed "Set up job" (GitHub's own annotation, never log
   text), once. Any real build or test failure is never re-run.
 - Steps only a person can do after a release are listed in
