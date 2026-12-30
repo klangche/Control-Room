@@ -54,6 +54,15 @@ description: Test links, unsigned installer artifacts, screenshots and skipping 
   "click"}`: `click` opens the view, `selector` crops to it. For `app` and
   `cli`, the target's command writes one shot per changed area.
 
+- Sizes follow the scenario: a full view is drawn for a 1440 wide display
+  and saved at 2560x1440 pixels (`full`, the default), a cropped dialog or
+  panel is sharp at double scale (`crop`, used when `selector` is set), and
+  `"size": "mobile"` (390x844, triple scale) is used when the mobile layout
+  changes. `size` goes on a `paths` entry or an app target. Override or add
+  sizes with `"sizes": {"name": {"width", "height", "scale"}}` in
+  `screenshots.json`. App commands get `$SHOT_WIDTH`, `$SHOT_HEIGHT` and
+  `$SHOT_SCALE` and decide how to use them.
+
 - Pictures are true and WebP: the real app or site from that commit, with
   real or realistic data, no mockups, no personal data. A broken picture
   fails the run. Stills are stored as lossless WebP (the workflow converts
