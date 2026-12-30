@@ -54,5 +54,15 @@ description: Release stop, branch settings on update, post-merge follow-up and u
   available`. It flags minor and major versions and changed rules or
   philosophy text, and ignores other patch releases. Without git, compare the
   installed version with the latest once per release.
-- Never update on your own. When the owner says `update controlroom` (also `update control room`, `update Control-Room`, `update ControlRoom`: ignore case, spaces and hyphens), run the
-  update and close the issue in that pull request.
+- Weekly (not on release pull requests) the same workflow also prepares the
+  update as a pull request `Changed: Update Controlroom to X`
+  (`controlroom/update-X`, target: the integration branch, `Closes #issue`,
+  `Bump: none`). It runs `update --keep-workflows`: workflow files are left
+  for `update controlroom`, because the default token cannot push them. The
+  owner needs the setting "Allow GitHub Actions to create and approve pull
+  requests"; the secret `CONTROLROOM_TOKEN` makes checks start on that pull
+  request. When the pull request cannot be made, the bot comments once on the
+  issue and the issue works as before. Guide the owner through the setting
+  step by step, then check it.
+- Never apply an update to the owner's branches on your own. When the owner says `update controlroom` (also `update control room`, `update Control-Room`, `update ControlRoom`: ignore case, spaces and hyphens), run the
+  update and close the issue in that pull request (or finish the bot's pull request: it needs the workflow files).

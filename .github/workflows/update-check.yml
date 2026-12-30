@@ -2,7 +2,14 @@
 # the installed Controlroom version and rule files with Controlroom main and
 # keeps one rolling issue `Controlroom update available`. Flags minor and
 # major versions and changed rules or philosophy text; ignores other patch
-# releases. The agent only acts when the owner says `update controlroom` (any case, with or without space or hyphen).
+# releases. Weekly (not on release pull requests) it also prepares the update as
+# a pull request that closes the issue; the owner reviews and merges, nothing is
+# applied before that. Workflow files are left to `update controlroom` (a bot token
+# cannot push them). Needs Settings > Actions > General > "Allow GitHub Actions to
+# create and approve pull requests"; add a secret CONTROLROOM_TOKEN (a token with
+# contents and pull requests write) so the checks start on the bot's pull request.
+# Without them the issue works as before. The agent also acts when the owner says
+# `update controlroom` (any case, with or without space or hyphen).
 name: update-check
 on:
   schedule:
@@ -12,8 +19,9 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
 concurrency:
   group: update-check
   cancel-in-progress: false
@@ -56,3 +64,51 @@ jobs:
           elif [ "$(gh issue view "$issue" --json body --jq .body)" != "$(cat report.md)" ]; then
             gh issue edit "$issue" --body-file report.md
           fi
+      - if: steps.gate.outputs.run == 'true' && github.event_name != 'pull_request'
+        name: Prepare the update pull request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.CONTROLROOM_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO: ${{ github.repository }}
+        run: |
+          issue=$(gh issue list --label controlroom-update --state open --json number --jq '.[0].number // empty')
+          [ -n "$issue" ] || exit 0
+          new=$(python3 .controlroom-upstream/scripts/controlroom.py version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          branch="controlroom/update-$new"
+          base=$(sed -n 's/^- Integration branch: *//p' AGENTS.md | head -1)
+          base=${base:-$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1)}; base=${base:-main}
+          # Older update pull requests are superseded; the same version is left alone.
+          for pr in $(gh pr list --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith("controlroom/update-")) | "\(.number):\(.headRefName)"'); do
+            [ "${pr#*:}" != "$branch" ] || exit 0
+            gh pr close "${pr%%:*}" --delete-branch --comment "Superseded by Controlroom $new."
+          done
+          warn() {
+            echo "::warning::$1"
+            gh issue view "$issue" --json comments --jq '.comments[].body' | grep -qF 'update pull request' || gh issue comment "$issue" --body "The bot could not prepare the update pull request: $1 The issue works as before; tell your AI \`update controlroom\`."
+            exit 0
+          }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git fetch origin "$base" && git checkout -B "$branch" "origin/$base" || warn "Cannot read branch $base."
+          python3 .controlroom-upstream/scripts/controlroom.py update . --non-interactive --config .controlroom/config.json --keep-workflows > "$RUNNER_TEMP/update.log" || warn "The update command failed (see the workflow log)."
+          printf 'Type: Changed\nSummary: Update Controlroom to %s.\nBreaking: no\nBump: none\n' "$new" > "changes/controlroom-update-$new.md"
+          git add -A -- . ':!.controlroom-upstream' ':!report.md'
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Changed: Update Controlroom to $new"
+          git push -q origin "$branch" || warn "Cannot push (is the branch protected?)."
+          {
+            echo "Closes #$issue"
+            echo
+            echo "Prepared by the \`update-check\` workflow (no AI). Review the diff and merge it; nothing is applied before that."
+            echo
+            echo "**Tested:** the same \`update\` command the agent runs, on a clean checkout of \`$base\`. **Not tested:** the project's own checks, unless they start below."
+            echo
+            echo '```'; tail -n 40 "$RUNNER_TEMP/update.log"; echo '```'
+            echo
+            echo "Workflow files are not changed here (a bot token cannot push them). Tell your AI \`update controlroom\` after merging to apply them."
+            [ -n "${{ secrets.CONTROLROOM_TOKEN }}" ] || echo "Checks may not start on a bot's pull request: close and reopen it to run them, or add the secret CONTROLROOM_TOKEN."
+          } > "$RUNNER_TEMP/body.md"
+          gh label create documentation 2>/dev/null || true
+          gh pr create --base "$base" --head "$branch" --title "Changed: Update Controlroom to $new" --body-file "$RUNNER_TEMP/body.md" --label controlroom-update --label documentation \
+            || warn "Enable Settings > Actions > General > Allow GitHub Actions to create and approve pull requests."

@@ -233,7 +233,7 @@ def functions_md(skills):
             "Say the name (for example \"grill me\") or just describe the task; the agent loads the skill only when needed.\n\n| Function | What it does |\n|---|---|\n" + "\n".join(rows) + "\n")
 
 
-def install(target, config, adopt=False):
+def install(target, config, adopt=False, keep_workflows=False):
     if not MANIFEST: raise SystemExit("This is an installed copy of the script. Run install and update from a Controlroom checkout.")
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
     old, legacy = read_lock(target)
@@ -263,6 +263,9 @@ def install(target, config, adopt=False):
     plan["AGENTS.md"] = generate_agents(config, project).encode("utf-8")
     if ".github/workflows/retry-no-runner.yml" in plan: plan[".github/workflows/retry-no-runner.yml"] = retry_trigger(plan[".github/workflows/retry-no-runner.yml"], target)
     plan[".github/instructions/controlroom.instructions.md"] = generate_copilot(config, target, plan).encode("utf-8")
+    # The update bot's token cannot push workflow files: leave them (and their lock entries) as they are; the agent's `update controlroom` applies them.
+    skipped = [r for r in plan if keep_workflows and r.startswith(".github/workflows/")]
+    for rel in skipped: del plan[rel]
     conflicts = []
     for rel in sorted(plan):
         dst = target / rel
@@ -283,12 +286,12 @@ def install(target, config, adopt=False):
     for rel, data in SEEDS.items():
         if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8"); seeded.append(rel)
     # Files the old lock owned that are no longer installed (e.g. a deselected philosophy): delete if unchanged.
-    stale = [rel for rel, h in old.items() if rel not in plan and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
+    stale = [rel for rel, h in old.items() if rel not in plan and rel not in skipped and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
     for rel in stale: (target / rel).unlink()
     prune(target, stale)
     for d in ("changes", "status"): (target / d).mkdir(exist_ok=True)
     lock = {"schema_version": 1, "product": "Controlroom", "version": VERSION, "config": config,
-            "files": {p: sha(target / p) for p in sorted(plan)}}
+            "files": {**{p: sha(target / p) for p in sorted(plan)}, **{r: old[r] for r in skipped if r in old}}}
     lp = target / ".controlroom.lock"; old_version = json.loads(lp.read_text(encoding="utf-8")).get("version") if lp.exists() else None
     added = [r for r in lock["files"] if r not in old]; updated = [r for r, h in lock["files"].items() if r in old and old[r] != h]
     (target / ".controlroom.lock").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
@@ -310,6 +313,7 @@ def install(target, config, adopt=False):
     if legacy: print("Migrated from repo-starter: .repo-starter.lock renamed to .repo-starter.lock.migrated")
     if v1: print("Migrated from repo-starter v1: CLAUDE.md copy of the canon replaced.")
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
+    if skipped: print("Workflow files not touched (a bot token cannot push them); `update controlroom` applies them:\n- " + "\n- ".join(skipped))
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
     mig = owner_steps_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
@@ -1012,6 +1016,13 @@ def self_test():
         (t / ".claude/skills/mine/SKILL.md").unlink(); (t / ".claude/skills/mine").rmdir(); (t / ".github/instructions/own.instructions.md").unlink(); install(t, cfg)
         assert (t / "scripts/controlroom.py").is_file(), "update must install scripts/controlroom.py"
         assert (t / ".controlroom/ci.json").is_file(), "ci.json seed missing"
+        wf = t / ".github/workflows/update-check.yml"; wf_text = wf.read_text(encoding="utf-8"); wf.write_text(wf_text + "# old\n", encoding="utf-8")
+        lock0 = json.loads((t / ".controlroom.lock").read_text(encoding="utf-8"))["files"]
+        lock0[".github/workflows/update-check.yml"] = sha(wf); (t / ".controlroom.lock").write_text(json.dumps({**json.loads((t / ".controlroom.lock").read_text(encoding="utf-8")), "files": lock0}), encoding="utf-8")
+        install(t, cfg, keep_workflows=True)
+        assert wf.read_text(encoding="utf-8") == wf_text + "# old\n", "keep_workflows must leave workflow files alone"
+        assert json.loads((t / ".controlroom.lock").read_text(encoding="utf-8"))["files"][".github/workflows/update-check.yml"] == lock0[".github/workflows/update-check.yml"], "keep_workflows must keep the old lock hash"
+        install(t, cfg); assert wf.read_text(encoding="utf-8") == wf_text, "a normal update must apply the workflow file"
         (t / ".controlroom/ci.json").write_text('{"retry_workflows": ["Build"]}\n', encoding="utf-8")
         for cmd in ("version", "validate", "release-check"):
             r = subprocess.run([sys.executable, str(t / "scripts/controlroom.py"), cmd, str(t)] if cmd != "version" else [sys.executable, str(t / "scripts/controlroom.py"), cmd], capture_output=True, text=True)
@@ -1070,7 +1081,7 @@ def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("configure")
     for name in ("install", "update"):
-        p = sub.add_parser(name); p.add_argument("target"); p.add_argument("--config"); p.add_argument("--non-interactive", action="store_true"); p.add_argument("--adopt-branches", action="store_true", help="owner approved: add dev/main branch settings to ## Project")
+        p = sub.add_parser(name); p.add_argument("target"); p.add_argument("--config"); p.add_argument("--non-interactive", action="store_true"); p.add_argument("--adopt-branches", action="store_true", help="owner approved: add dev/main branch settings to ## Project"); p.add_argument("--keep-workflows", action="store_true", help="leave .github/workflows untouched (used by the update bot)")
     p = sub.add_parser("uninstall"); p.add_argument("target")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--yes", dest="keep_agents", action="store_false", default=None, help="owner said: delete AGENTS.md")
@@ -1098,7 +1109,7 @@ def main():
             cfg = load_config(Path(a.target) / ".controlroom/config.json"); print("Keeping the existing Controlroom philosophy selection.")
             if "credit_line" not in cfg and (credit := ask_credit()) is not None: cfg["credit_line"] = credit
         else: cfg = choose()
-        install(a.target, cfg, a.adopt_branches)
+        install(a.target, cfg, a.adopt_branches, a.keep_workflows)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
     elif a.cmd == "owner-steps":

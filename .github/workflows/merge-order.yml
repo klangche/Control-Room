@@ -2,7 +2,7 @@
 # not merged yet (`after #N` or `depends on #N` in the body). Re-checked by
 # merge-order-recheck.yml when any pull request merges. Also requires a
 # `Merge order: N of M` line and a matching `[N/M]` (or `[HOLD]`) title tag
-# while other pull requests are open. dependabot is skipped and not counted.
+# while other pull requests are open. dependabot and the update bot are skipped.
 name: merge-order
 on:
   pull_request:
@@ -28,7 +28,7 @@ jobs:
           [ -z "$bad" ] || { echo "Merge these first:$bad"; exit 1; }
           # Numbering: with other open pull requests (dependabot excluded), the body needs
           # `Merge order: N of M` and the title needs `[N/M]` (same numbers) or `[HOLD]`.
-          [ "$AUTHOR" != "dependabot[bot]" ] || exit 0
+          [ "$AUTHOR" != "dependabot[bot]" ] && [ "$AUTHOR" != "github-actions[bot]" ] || exit 0
           others=$(gh pr list --state open --json number,author --jq "[.[] | select(.number != $PR_NUMBER and .author.login != \"app/github-actions\" and .author.login != \"app/dependabot\")] | length")
           [ "$others" -gt 0 ] || exit 0
           # Read the live title and body: a re-run keeps the old event payload.
