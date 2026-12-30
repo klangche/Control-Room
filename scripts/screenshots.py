@@ -12,6 +12,9 @@ MARK = "<!-- controlroom-screenshots -->"
 IMAGES = (".png", ".webp", ".gif")  # shown as pictures; anything else is shown as text
 # Changes that cannot alter a picture. A change that touches any other file takes pictures (unknown files run everything).
 IGNORE = ["**/*.md", "docs/**", "changes/**", ".controlroom/**", "LICENSE*", ".github/*.md", ".github/ISSUE_TEMPLATE/**"]
+# Picture sizes in CSS pixels plus a sharpness factor. full = a big desktop view (2560x1440 pixels out), crop = a changed
+# dialog or panel (sharp, small file), mobile = a phone. .controlroom/screenshots.json "sizes" overrides or adds names.
+SIZES = {"full": {"width": 1440, "height": 810, "scale": round(2560 / 1440, 4)}, "crop": {"width": 1440, "height": 900, "scale": 2}, "mobile": {"width": 390, "height": 844, "scale": 3}}
 RUNNERS = {"windows": "windows-latest", "macos": "macos-latest", "linux": "ubuntu-latest", "ubuntu": "ubuntu-latest"}
 
 
@@ -23,6 +26,16 @@ def project_branches(agents="AGENTS.md"):
         m = re.search(rf"^[ \t]*(?:- )?{key}:[ \t]*`?([^\s`]+)", text, re.M)
         out.append(m.group(1) if m else "main")
     return out
+
+
+def resolve_sizes(cfg):
+    """Default sizes with the project's overrides merged in; every size needs width, height and scale."""
+    sizes = {k: dict(v) for k, v in SIZES.items()}
+    for k, v in (cfg.get("sizes") or {}).items(): sizes.setdefault(k, {}).update(v)
+    for k, v in sizes.items():
+        if not all(isinstance(v.get(f), (int, float)) and v[f] > 0 for f in ("width", "height", "scale")):
+            raise SystemExit(f"screenshots.json: size {k!r} needs width, height and scale (numbers above 0)")
+    return sizes
 
 
 def slug(text):
@@ -43,7 +56,7 @@ def changed_files(event, base, head):
 
 
 def plan(env):
-    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "motion": "false", "fps": "25", "reason": ""}
+    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "sizes": "{}", "motion": "false", "fps": "25", "reason": ""}
 
     def skip(reason):
         out["mode"] = "skip"; out["reason"] = reason; return out
@@ -81,9 +94,14 @@ def plan(env):
     if typ in ("app", "cli"):
         targets = cfg.get("targets") or []
         if not targets: raise SystemExit(f"screenshots.json: type {typ} needs targets")
-        out["matrix"] = json.dumps([{"name": slug(t["name"]), "os": RUNNERS.get(t["os"].split("-")[0], t["os"]), "run": t["run"]} for t in targets])
+        sizes = resolve_sizes(cfg)
+        for t in targets:
+            if t.get("size", "full") not in sizes: raise SystemExit(f"screenshots.json: target {t['name']!r} uses unknown size {t['size']!r}")
+        out["matrix"] = json.dumps([{"name": slug(t["name"]), "os": RUNNERS.get(t["os"].split("-")[0], t["os"]), "run": t["run"],
+                                     **{k: sizes[t.get("size", "full")][k] for k in ("width", "height", "scale")}} for t in targets])
     else:
         out["matrix"] = json.dumps([{"name": "web", "os": "ubuntu-latest", "run": ""}])
+        out["sizes"] = json.dumps(resolve_sizes(cfg))
         out["paths"] = json.dumps(cfg.get("paths") or ["/"])
         if typ == "web": out["url"] = cfg.get("url", "")
         else:

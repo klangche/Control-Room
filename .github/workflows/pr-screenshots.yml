@@ -72,6 +72,10 @@ jobs:
           NAME: ${{ matrix.name }}
           TYPE: ${{ needs.plan.outputs.type }}
           MOTION: ${{ needs.plan.outputs.motion }}
+          # The size this target should draw at (CSS pixels and sharpness factor); the command decides whether to use it.
+          SHOT_WIDTH: ${{ matrix.width }}
+          SHOT_HEIGHT: ${{ matrix.height }}
+          SHOT_SCALE: ${{ matrix.scale }}
         run: |
           mkdir -p shots
           if [ "$TYPE" = app ]; then
@@ -101,6 +105,7 @@ jobs:
         env:
           BASE_URL: ${{ needs.plan.outputs.url }}
           PATHS: ${{ needs.plan.outputs.paths }}
+          SIZES: ${{ needs.plan.outputs.sizes }}
         run: |
           npx --yes wait-on "$BASE_URL" --timeout 120000
           mkdir -p shots "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"

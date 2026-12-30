@@ -888,6 +888,11 @@ def screenshots_selftest():
         app = {"type": "app", "targets": [{"name": "Windows dark", "os": "windows-latest", "run": "x"}, {"name": "mac", "os": "macos", "run": "y"}]}
         rc, o = run(app); m = json.loads(o["matrix"])
         assert o["mode"] == "pr" and o["base"] == "dev" and [x["os"] for x in m] == ["windows-latest", "macos-latest"] and m[0]["name"] == "windows-dark", o
+        assert (m[0]["width"], m[0]["height"], round(m[0]["width"] * m[0]["scale"])) == (1440, 810, 2560), "app target defaults to the full size"
+        sz = run(dict(app, sizes={"mobile": {"width": 360}, "wide": {"width": 1920, "height": 1080, "scale": 2}}, targets=[dict(app["targets"][0], size="mobile")]))[1]
+        assert json.loads(sz["matrix"])[0]["width"] == 360 and json.loads(sz["matrix"])[0]["scale"] == 3, "size override merges into the default"
+        assert run(dict(app, targets=[dict(app["targets"][0], size="nope")]))[0] != 0, "unknown size must fail"
+        assert "wide" in json.loads(run({"type": "web", "url": "http://x", "sizes": {"wide": {"width": 1920, "height": 1080, "scale": 2}}})[1]["sizes"]), "web gets all sizes"
         assert run(app, IS_FORK="true")[1]["mode"] == "skip", "fork PR must skip"
         assert run(app, PR_ACTION="closed")[1]["mode"] == "cleanup", "closed PR must clean up"
         assert run(app, EVENT_NAME="push", REF_NAME="feature")[1]["mode"] == "skip", "non-baseline push must skip"
