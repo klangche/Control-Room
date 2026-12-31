@@ -83,6 +83,30 @@ Same result as the script, for agents that can only read and write files:
 7. Then follow the Setup command in the new `AGENTS.md`.
 8. Offer the instruction audit (see below).
 
+## Owner steps after install (extremely important)
+
+A few settings only the owner can change, on github.com. Without them the
+update bot cannot open its update pull request, protected branches are not
+protected and Actions cannot write. Do not skip this and do not just link a
+page: the owner may never have opened GitHub settings.
+
+1. Run `python scripts/controlroom.py owner-steps` (it reads each step's state
+   through the GitHub API and prints the guide). Open it as an issue labelled
+   `documentation`, as printed, and link it in the install pull request.
+2. Walk the owner through it one step at a time, as if they are new to GitHub:
+   give the direct link, name each button as written on the page, say what
+   they should see afterwards. Offer clickable "Done" / "Show me again" /
+   "Skip for now" choices; never paste the whole guide at once.
+3. After each step run `owner-steps` again and confirm the step now reads
+   done. Steps it cannot check ("could not be checked") you confirm by asking
+   the owner what they see.
+4. The update bot needs **Allow GitHub Actions to create and approve pull
+   requests** (Settings > Actions > General). Recommend the optional
+   `CONTROLROOM_TOKEN` secret so checks start on its pull requests; its steps
+   are in the guide. Tell the owner that after merging an update pull request
+   they say `update controlroom` once, to apply workflow files.
+5. Without GitHub (or without access), say which steps were skipped and why.
+
 ## After install or update: offer the audit
 
 When install or update has finished, follow the `instruction-audit` skill

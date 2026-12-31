@@ -20,7 +20,7 @@ update controlroom
 Uninstall controlroom
 ```
 
-The agent asks which philosophies the repository should follow before it changes anything, and waits for the answer. The full contract is in [INSTALL.md](INSTALL.md). Without an agent, use the CLI (Python 3.10+, standard library only):
+The agent asks which philosophies the repository should follow before it changes anything, and waits for the answer. After installing, the agent also walks you through the few GitHub settings only you can change (Settings > Actions > General: let Actions write and "Allow GitHub Actions to create and approve pull requests"; optional `CONTROLROOM_TOKEN` secret; branch protection), one click at a time with direct links, and checks each step afterwards. This is what lets the update bot open its update as a pull request. The full contract is in [INSTALL.md](INSTALL.md). Without an agent, use the CLI (Python 3.10+, standard library only):
 
 ```bash
 python scripts/controlroom.py install TARGET    # asks first

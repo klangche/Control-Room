@@ -316,6 +316,7 @@ def install(target, config, adopt=False, keep_workflows=False):
     if skipped: print("Workflow files not touched (a bot token cannot push them); `update controlroom` applies them:\n- " + "\n- ".join(skipped))
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
+    if not old_version: print("Next: the owner steps (INSTALL.md, \"Owner steps after install\"): guide the owner click by click, with links, and verify after.")
     mig = owner_steps_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
     if mig: print(f"Owner action needed. Open an issue (label documentation, a click-by-click guide in English) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
@@ -453,11 +454,26 @@ If a ruleset with this name already exists: open it and check each point above i
 3. Tick **Automatically delete head branches**. (It saves by itself.)
 Result: the box stays ticked after you reload the page."""))
     # 4. Actions can write (the API does not show it to this token)
-    steps.append(("Let Actions write", "unknown", f"""1. Open {base}/actions
-2. Scroll to **Workflow permissions**.
+    steps.append(("Let Actions write and open pull requests", "unknown", f"""This lets the weekly update bot prepare each Controlroom update as a pull request for you to merge. Without it you only get an issue.
+1. Open {base}/actions (GitHub > your repository > **Settings** > **Actions** > **General**).
+2. Scroll down to **Workflow permissions**.
 3. Select **Read and write permissions**.
-4. Click **Save** under that section.
-Result: after reload, **Read and write permissions** is still selected."""))
+4. Tick **Allow GitHub Actions to create and approve pull requests**.
+5. Click **Save** under that section.
+Result: after reload, **Read and write permissions** is selected and the box is ticked.
+
+Optional, recommended: make the project's checks start on the bot's pull request. GitHub does not start them for pull requests made with the built-in token, so without this you close and reopen the pull request once to run them.
+1. Open https://github.com/settings/personal-access-tokens/new (GitHub > your profile picture > **Settings** > **Developer settings** > **Personal access tokens** > **Fine-grained tokens** > **Generate new token**).
+2. **Token name**: `controlroom-update`. **Expiration**: pick a long one (for example 1 year; GitHub then emails you before it ends).
+3. **Resource owner**: pick the account or organization that owns this repository.
+4. Under **Repository access** pick **Only select repositories** and choose this repository in **Selected repositories**.
+5. Under **Permissions**, open **Repository permissions** and set **Contents** and **Pull requests** to **Read and write**. (If the page shows no such heading, use **Add permissions** and search for each name.)
+6. Click **Generate token** and copy it now (GitHub shows it once).
+7. Open {base}/secrets/actions/new (this repository > **Settings** > **Secrets and variables** > **Actions** > **Secrets** tab > **New repository secret**).
+8. **Name**: `CONTROLROOM_TOKEN`. **Secret**: paste the token. Click **Add secret**.
+Result: **Repository secrets** lists `CONTROLROOM_TOKEN`.
+
+After merging an update pull request, tell your AI `update controlroom` once: the bot's pull request cannot change files under `.github/workflows`, the AI applies those."""))
     # 5. Open pull requests with the wrong base
     if integration != release:
         prs = api(f"repos/{repo}/pulls?state=open&base={release}&per_page=100")
@@ -964,7 +980,7 @@ def owner_steps_test():
         return api
     todo = owner_steps_issue(Path("."), proj, fake({"default_branch": "dev", "delete_branch_on_merge": False}, None), "o/r")[1]
     assert "## 1. Make `main` the default branch (open)" in todo and "**New ruleset**" in todo and "`protect-main-dev`" in todo, "guide steps missing"
-    assert "## 4. Let Actions write (could not be checked)" in todo and "\nDone when steps 1, 2, 3, 4" in todo, "state or end line wrong"
+    assert "## 4. Let Actions write and open pull requests (could not be checked)" in todo and "\nDone when steps 1, 2, 3, 4" in todo, "state or end line wrong"
     assert "Automatically delete head branches" in todo
     full = owner_steps_issue(Path("."), proj, fake({"default_branch": "main", "delete_branch_on_merge": True}, rs), "o/r")[1]
     assert "(done, checked)" in full.split("## 2.")[1].split("##")[0] and "## 1. Make `main` the default branch (done, checked)" in full, "done state not detected"
