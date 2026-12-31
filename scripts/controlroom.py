@@ -465,11 +465,12 @@ Result: after reload, **Read and write permissions** is selected and the box is 
 Optional, recommended: make the project's checks start on the bot's pull request. GitHub does not start them for pull requests made with the built-in token, so without this you close and reopen the pull request once to run them.
 1. Open https://github.com/settings/personal-access-tokens/new (GitHub > your profile picture > **Settings** > **Developer settings** > **Personal access tokens** > **Fine-grained tokens** > **Generate new token**).
 2. **Token name**: `controlroom-update`. **Expiration**: pick a long one (for example 1 year; GitHub then emails you before it ends).
-3. Under **Repository access** pick **Only select repositories** and choose this repository.
-4. Under **Permissions** > **Repository permissions** set **Contents** and **Pull requests** to **Read and write**.
-5. Click **Generate token** and copy it now (GitHub shows it once).
-6. Open {base}/secrets/actions/new (this repository > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**).
-7. **Name**: `CONTROLROOM_TOKEN`. **Secret**: paste the token. Click **Add secret**.
+3. **Resource owner**: pick the account or organization that owns this repository.
+4. Under **Repository access** pick **Only select repositories** and choose this repository in **Selected repositories**.
+5. Under **Permissions**, open **Repository permissions** and set **Contents** and **Pull requests** to **Read and write**. (If the page shows no such heading, use **Add permissions** and search for each name.)
+6. Click **Generate token** and copy it now (GitHub shows it once).
+7. Open {base}/secrets/actions/new (this repository > **Settings** > **Secrets and variables** > **Actions** > **Secrets** tab > **New repository secret**).
+8. **Name**: `CONTROLROOM_TOKEN`. **Secret**: paste the token. Click **Add secret**.
 Result: **Repository secrets** lists `CONTROLROOM_TOKEN`.
 
 After merging an update pull request, tell your AI `update controlroom` once: the bot's pull request cannot change files under `.github/workflows`, the AI applies those."""))
